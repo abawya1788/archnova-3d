@@ -22,9 +22,13 @@ on web, Android, iOS and desktop from a single codebase.
 | Admin | Total users, total projects, paid subscribers, MRR, weekly chart, newest accounts |
 | Shell | Sidebar on desktop/tablet, bottom navigation on phones, role-aware admin entry |
 
-| Dashboard | Admin (dark) |
+| Dashboard | Admin (light) |
 | --- | --- |
-| ![Dashboard](docs/screenshots/02-dashboard.png) | ![Admin](docs/screenshots/05-admin-dark.png) |
+| ![Dashboard](docs/screenshots/02-dashboard.png) | ![Admin light](docs/screenshots/06-admin-light.png) |
+
+| Admin (dark) | Dashboard on a phone |
+| --- | --- |
+| ![Admin dark](docs/screenshots/05-admin-dark.png) | ![Mobile dashboard](docs/screenshots/07-dashboard-mobile.png) |
 
 | New project | Subscription |
 | --- | --- |
