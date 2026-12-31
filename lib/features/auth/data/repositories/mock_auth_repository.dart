@@ -13,6 +13,9 @@ class MockAuthRepository implements AuthRepository {
   AppUser? _currentUser;
 
   @override
+  Stream<AppUser?> get authStateChanges => const Stream<AppUser?>.empty();
+
+  @override
   Future<AppUser?> restoreSession() async {
     await Future<void>.delayed(AppConfig.mockLatency);
     return _currentUser;

@@ -1,7 +1,8 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// "Continue with Google" button. UI only in Sprint 1.
+/// "Continue with Google" button. Wired to Supabase OAuth once a Google
+/// provider is enabled in the dashboard.
 class GoogleSignInButton extends StatelessWidget {
   const GoogleSignInButton({super.key, required this.onPressed});
 

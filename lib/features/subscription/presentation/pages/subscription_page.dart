@@ -143,7 +143,7 @@ class SubscriptionPage extends ConsumerWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Sprint 1 preview: plans and prices are mock data and '
+                          'Sprint 2 preview: plans and prices are mock data and '
                           'no payment provider is connected yet.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurface

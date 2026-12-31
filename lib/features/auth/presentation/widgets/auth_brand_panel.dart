@@ -82,7 +82,7 @@ class AuthBrandPanel extends StatelessWidget {
                     border: Border.all(color: Colors.white24),
                   ),
                   child: Text(
-                    'Sprint 1 · UI foundation preview',
+                    'Sprint 2 · land boundary + real accounts',
                     style: textTheme.labelMedium?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,

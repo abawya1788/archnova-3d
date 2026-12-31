@@ -1,11 +1,13 @@
 import '../../../../core/config/app_config.dart';
+import '../../../../core/geometry/plot_geometry.dart';
+import '../../domain/entities/land_plot.dart';
 import '../../domain/entities/project.dart';
 import '../../domain/repositories/project_repository.dart';
 
 /// In-memory [ProjectRepository] seeded with believable demo projects.
 ///
-/// The list survives navigation but not an app restart, which is exactly what
-/// we want before Supabase is wired in.
+/// Used when the build has no Supabase credentials (tests, offline UI work), so
+/// the app is always demoable without a backend.
 class MockProjectRepository implements ProjectRepository {
   MockProjectRepository() : _projects = _seedProjects();
 
@@ -20,11 +22,19 @@ class MockProjectRepository implements ProjectRepository {
   }
 
   @override
+  Future<Project?> fetchProject(String id) async {
+    await Future<void>.delayed(AppConfig.mockLatency);
+    for (final Project project in _projects) {
+      if (project.id == id) return project;
+    }
+    return null;
+  }
+
+  @override
   Future<Project> createProject({
     required String name,
     required String location,
-    required double plotWidthMeters,
-    required double plotLengthMeters,
+    required LandPlot land,
   }) async {
     await Future<void>.delayed(AppConfig.mockLatency);
 
@@ -32,10 +42,10 @@ class MockProjectRepository implements ProjectRepository {
       id: 'prj_${DateTime.now().microsecondsSinceEpoch}',
       name: name,
       location: location.isEmpty ? 'Unassigned' : location,
-      plotWidthMeters: plotWidthMeters,
-      plotLengthMeters: plotLengthMeters,
+      land: land,
       rooms: 0,
       updatedAt: DateTime.now(),
+      createdAt: DateTime.now(),
       status: ProjectStatus.planning,
       paletteIndex: _projects.length % 3,
     );
@@ -46,15 +56,15 @@ class MockProjectRepository implements ProjectRepository {
 
   static List<Project> _seedProjects() {
     final DateTime now = DateTime.now();
-    return [
+    return <Project>[
       Project(
         id: 'prj_cascade',
         name: 'Cascade Courtyard House',
         location: 'Boulder, CO',
-        plotWidthMeters: 32,
-        plotLengthMeters: 45,
+        land: LandPlot.rectangle(widthMeters: 32, lengthMeters: 45),
         rooms: 9,
         updatedAt: now.subtract(const Duration(hours: 3)),
+        createdAt: now.subtract(const Duration(days: 21)),
         status: ProjectStatus.inProgress,
         paletteIndex: 0,
       ),
@@ -62,10 +72,16 @@ class MockProjectRepository implements ProjectRepository {
         id: 'prj_olive',
         name: 'Olive Grove Villa',
         location: 'Puglia, Italy',
-        plotWidthMeters: 48,
-        plotLengthMeters: 62,
+        land: LandPlot.polygon(const <PlotPoint>[
+          PlotPoint(x: 0, y: 0),
+          PlotPoint(x: 48, y: 6),
+          PlotPoint(x: 56, y: 38),
+          PlotPoint(x: 22, y: 62),
+          PlotPoint(x: 4, y: 40),
+        ]),
         rooms: 12,
         updatedAt: now.subtract(const Duration(days: 1, hours: 5)),
+        createdAt: now.subtract(const Duration(days: 44)),
         status: ProjectStatus.inProgress,
         paletteIndex: 1,
       ),
@@ -73,10 +89,10 @@ class MockProjectRepository implements ProjectRepository {
         id: 'prj_lakeside',
         name: 'Lakeside Retreat',
         location: 'Queenstown, NZ',
-        plotWidthMeters: 24,
-        plotLengthMeters: 30,
+        land: LandPlot.rectangle(widthMeters: 24, lengthMeters: 30),
         rooms: 5,
         updatedAt: now.subtract(const Duration(days: 4)),
+        createdAt: now.subtract(const Duration(days: 90)),
         status: ProjectStatus.completed,
         paletteIndex: 2,
       ),
@@ -84,10 +100,16 @@ class MockProjectRepository implements ProjectRepository {
         id: 'prj_terrace',
         name: 'Terrace 14',
         location: 'Lisbon, Portugal',
-        plotWidthMeters: 15,
-        plotLengthMeters: 28,
+        land: LandPlot.polygon(const <PlotPoint>[
+          PlotPoint(x: 0, y: 0),
+          PlotPoint(x: 15, y: 0),
+          PlotPoint(x: 15, y: 18),
+          PlotPoint(x: 7, y: 28),
+          PlotPoint(x: 0, y: 18),
+        ]),
         rooms: 0,
         updatedAt: now.subtract(const Duration(days: 9)),
+        createdAt: now.subtract(const Duration(days: 9)),
         status: ProjectStatus.planning,
         paletteIndex: 1,
       ),

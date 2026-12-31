@@ -164,8 +164,7 @@ class _ProjectCover extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    '${project.plotWidthMeters.toStringAsFixed(0)} × '
-                    '${project.plotLengthMeters.toStringAsFixed(0)} m',
+                    project.land.dimensionsLabel,
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                           color: Colors.white.withValues(alpha: 0.92),
                           fontWeight: FontWeight.w600,

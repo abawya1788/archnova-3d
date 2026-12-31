@@ -7,6 +7,11 @@ class RoutePaths {
 
   static const String projects = '/projects';
   static const String newProject = '/projects/new';
+
+  /// Pattern for a single project; [projectDetail] builds the concrete path.
+  static const String projectDetailPattern = '/projects/:id';
+  static String projectDetail(String id) => '/projects/$id';
+
   static const String subscription = '/subscription';
   static const String admin = '/admin';
 }

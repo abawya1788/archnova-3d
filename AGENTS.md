@@ -25,25 +25,46 @@ Repository notes for future agents working on this Flutter app.
 ```bash
 flutter pub get
 flutter analyze                 # must stay at "No issues found!"
-flutter test                    # 10 unit + widget tests
-flutter build web --release     # output: build/web
+flutter test                    # 27 tests (geometry, mapper, editor, app flows)
+flutter build web --release --dart-define-from-file=.env   # output: build/web
 cd build/web && python3 -m http.server 12000   # preview build on port 12000
 ```
 
 `flutter build web` takes ~65 s; run it in the background and poll the log when
 working with tool timeouts.
 
+## Backend (Sprint 2)
+
+- Credentials come from `.env` (git-ignored, template in `.env.example`) via
+  `--dart-define-from-file`. `AppConfig.hasSupabaseCredentials` decides whether
+  the app uses Supabase or the mock repositories; widget tests run keyless, so
+  they always exercise the mock path.
+- `AppBootstrap.initialize()` calls `Supabase.initialize` only when
+  credentials exist, so `Supabase.instance` is safe only inside repositories
+  built by `authRepositoryProvider` / `projectRepositoryProvider`.
+- Schema lives in `supabase/migrations/`. It is idempotent and must be applied
+  once per project (SQL editor or `supabase db push`).
+- Land data model: `projects` 1:1 `plots`. Creation goes through the
+  `create_project_with_plot` RPC (project + plot in one transaction, area and
+  perimeter recomputed server-side). A deferred constraint trigger rejects
+  projects without a plot.
+- RLS everywhere; `public.users.role` has no update grant, so users cannot
+  promote themselves. Admin aggregates will need the service role later.
+- Geometry helpers are pure Dart in `lib/core/geometry/plot_geometry.dart`
+  (shoelace area, closed perimeter, snapping) and are unit tested.
+
 ## Architecture rules
 
-- `lib/core` = framework wiring (theme, routing, config, utils).
+- `lib/core` = framework wiring (theme, routing, config, geometry, utils).
 - `lib/shared` = reusable widgets/painters with no feature knowledge.
 - `lib/features/<feature>/{domain,data,presentation}`. Widgets never touch
   repositories directly; they read Riverpod providers.
 - Mock data lives in `features/*/data/repositories/mock_*_repository.dart`
-  behind an interface in `features/*/domain/repositories/`. Swapping to
-  Supabase means a new implementation + one provider override.
+  behind an interface in `features/*/domain/repositories/`. `Supabase*Repository`
+  is the live implementation, chosen by the provider based on credentials.
 - Router branches must stay in the same order as `AppNavDestinations.forRole`
-  (`projects`, `subscription`, `admin`).
+  (`projects`, `subscription`, `admin`). `/projects/new` and `/projects/:id`
+  push on the root navigator; keep `new` declared before `:id`.
 
 ## Gotchas
 
@@ -62,6 +83,32 @@ working with tool timeouts.
 ## UI verification
 
 Playwright + `/usr/bin/chromium` is available and was used to verify the built
-web app end-to-end (splash → login → dashboard → admin → new project). Console
-errors were empty at the time of the last sprint. Screenshots live in
-`docs/screenshots/`.
+web app end-to-end (splash → login → dashboard → land editor → project detail).
+Screenshots live in `docs/screenshots/`.
+
+Flutter web renders to canvas, so text is only in the DOM once semantics is on:
+
+```python
+await page.evaluate("document.querySelector('flt-semantics-placeholder')?.click()")
+```
+
+Then `page.inner_text("body")` returns the whole tree. Text nodes intercept
+pointer events, so click with `page.mouse.click(*bbox_centre)` (or
+`force=True`); `ChoiceChip`s surface as `role="checkbox"` with an `aria-label`.
+
+## Local database verification
+
+A throwaway PostgreSQL 19 (portable tarball from
+`theseus-rs/postgresql-binaries`) plus a stub `auth` schema (`auth.users`,
+`auth.uid()` reading `request.jwt.claim.sub`, roles `anon/authenticated/
+service_role`) is enough to apply the migration and test RLS locally:
+
+```bash
+set role authenticated;
+set request.jwt.claim.sub = '<uuid>';
+select public.create_project_with_plot('Plot', null, 'rectangle', 20, 30, null);
+```
+
+Notes that bit us: the stub needs `grant usage on schema auth to authenticated`
+and `grant execute on function auth.uid() to public`, otherwise the RPC fails
+with "permission denied for schema auth".

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/config/app_config.dart';
+import '../../../../core/geometry/plot_geometry.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
@@ -11,14 +13,20 @@ import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_button.dart';
 import '../../../../shared/widgets/page_container.dart';
 import '../../../../shared/widgets/status_pill.dart';
+import '../../../auth/domain/failures/auth_failure.dart';
 import '../../../shell/presentation/widgets/session_actions.dart';
+import '../../domain/entities/land_plot.dart';
 import '../../domain/entities/project.dart';
+import '../../domain/failures/project_failure.dart';
 import '../providers/project_providers.dart';
+import '../widgets/plot_polygon_editor.dart';
+import '../widgets/plot_shape_preview.dart';
 
-/// Step 1 of the product vision: define the land boundary and see the area.
-///
-/// Map drawing and the 2D/3D editor arrive in the next sprints; this screen
-/// already writes to the mock project repository.
+/// How the user wants to describe the boundary.
+enum LandInputMode { dimensions, polygon }
+
+/// Creates a project. The land boundary is mandatory: the "create" action stays
+/// disabled until a valid plot exists, and the backend rejects land-less rows.
 class NewProjectPage extends ConsumerStatefulWidget {
   const NewProjectPage({super.key});
 
@@ -35,6 +43,9 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
   final TextEditingController _lengthController =
       TextEditingController(text: '30');
 
+  LandInputMode _mode = LandInputMode.dimensions;
+  LandPlot _polygonLand = LandPlot.polygon(const <PlotPoint>[]);
+  String? _errorMessage;
   bool _isSubmitting = false;
 
   @override
@@ -65,44 +76,80 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
   double get _length =>
       double.tryParse(_lengthController.text.trim().replaceAll(',', '.')) ?? 0;
 
+  /// Boundary currently described by the form, or `null` while it is invalid.
+  LandPlot? get _land {
+    if (_mode == LandInputMode.dimensions) {
+      if (_width <= 0 || _length <= 0) return null;
+      return LandPlot.rectangle(widthMeters: _width, lengthMeters: _length);
+    }
+    return _polygonLand.isValid ? _polygonLand : null;
+  }
+
+  bool get _canSubmit => _land != null && !_isSubmitting;
+
+  String get _landHint {
+    if (_mode == LandInputMode.dimensions) {
+      return 'Enter a width and a length greater than zero.';
+    }
+    final int corners = _polygonLand.points.length;
+    return corners < 3
+        ? 'Add at least 3 corners — $corners so far.'
+        : 'The boundary is ready to save.';
+  }
+
   Future<void> _createProject() async {
     FocusScope.of(context).unfocus();
+    final LandPlot? land = _land;
+    if (land == null) {
+      setState(() => _errorMessage = 'Define the land boundary first.');
+      return;
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
 
-    final Project? project =
-        await ref.read(projectsControllerProvider.notifier).createProject(
-              name: _nameController.text.trim(),
-              location: _locationController.text.trim(),
-              plotWidthMeters: _width,
-              plotLengthMeters: _length,
-            );
+    try {
+      final Project project =
+          await ref.read(projectsControllerProvider.notifier).createProject(
+                name: _nameController.text.trim(),
+                location: _locationController.text.trim(),
+                land: land,
+              );
 
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
 
-    if (project == null) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not create the project.')),
-      );
-      return;
-    }
-
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          '“${project.name}” created · '
-          '${Formatters.area(project.areaSquareMeters)} of land',
+        SnackBar(
+          content: Text(
+            '“${project.name}” saved · '
+            '${Formatters.area(project.land.areaSqm)} of land',
+          ),
         ),
-      ),
-    );
-
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go(RoutePaths.projects);
+      );
+      context.go(RoutePaths.projectDetail(project.id));
+    } on ProjectFailure catch (failure) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = failure.message;
+      });
+    } on AuthFailure catch (failure) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = failure.message;
+      });
+    } on Exception {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = 'Could not save the project. Please try again.';
+      });
     }
   }
 
@@ -117,12 +164,13 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final LandPlot? land = _land;
 
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: _cancel),
         title: const Text('New project'),
-        actions: const [
+        actions: const <Widget>[
           SessionActions(),
           SizedBox(width: 20),
         ],
@@ -137,12 +185,12 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                children: <Widget>[
                   Text('Define your land', style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 6),
                   Text(
-                    'Start with the plot boundary. ArchNova calculates the area '
-                    'and keeps every later room inside it.',
+                    'Every ArchNova project starts with a boundary. Save it once '
+                    'and the room designer, layout and 3D preview unlock.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
                       height: 1.5,
@@ -154,14 +202,14 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
                     title: 'Project details',
                     subtitle: 'Name it so you can find it later.',
                     child: Column(
-                      children: [
+                      children: <Widget>[
                         AppTextField(
                           label: 'Project name',
                           hint: 'Cascade Courtyard House',
                           controller: _nameController,
                           prefixIcon: Icons.drive_file_rename_outline,
                           textInputAction: TextInputAction.next,
-                          validator: (value) =>
+                          validator: (String? value) =>
                               Validators.requiredText(value, label: 'Name'),
                         ),
                         const SizedBox(height: 16),
@@ -170,7 +218,7 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
                           hint: 'Boulder, CO',
                           controller: _locationController,
                           prefixIcon: Icons.place_outlined,
-                          textInputAction: TextInputAction.next,
+                          textInputAction: TextInputAction.done,
                         ),
                       ],
                     ),
@@ -178,109 +226,116 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
                   const SizedBox(height: 16),
                   _StepCard(
                     step: '02',
-                    title: 'Plot boundaries',
-                    subtitle: 'Rectangular plots at first — polygon drawing and '
-                        'map import come next.',
+                    title: 'Land boundary',
+                    subtitle: 'Required — enter exact dimensions or trace an '
+                        'irregular plot corner by corner.',
+                    badge: land == null
+                        ? const StatusPill(
+                            label: 'Required',
+                            color: AppColors.amber,
+                            icon: Icons.priority_high,
+                          )
+                        : const StatusPill(
+                            label: 'Ready',
+                            color: AppColors.accent,
+                            icon: Icons.check_circle_outline,
+                          ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final bool stacked = constraints.maxWidth < 420;
-                            final Widget widthField = AppTextField(
-                              label: 'Width',
-                              controller: _widthController,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                decimal: true,
-                              ),
-                              prefixIcon: Icons.swap_horiz,
-                              textInputAction: TextInputAction.next,
-                              suffix: const _UnitSuffix('m'),
-                              validator: (value) => Validators.positiveNumber(
-                                value,
-                                label: 'Width',
-                              ),
-                            );
-                            final Widget lengthField = AppTextField(
-                              label: 'Length',
-                              controller: _lengthController,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                decimal: true,
-                              ),
-                              prefixIcon: Icons.swap_vert,
-                              suffix: const _UnitSuffix('m'),
-                              validator: (value) => Validators.positiveNumber(
-                                value,
-                                label: 'Length',
-                              ),
-                            );
-
-                            if (stacked) {
-                              return Column(
-                                children: [
-                                  widthField,
-                                  const SizedBox(height: 16),
-                                  lengthField,
-                                ],
-                              );
-                            }
-                            return Row(
-                              children: [
-                                Expanded(child: widthField),
-                                const SizedBox(width: 16),
-                                Expanded(child: lengthField),
-                              ],
-                            );
-                          },
+                      children: <Widget>[
+                        _LandModeSelector(
+                          mode: _mode,
+                          onChanged: (LandInputMode mode) => setState(() {
+                            _mode = mode;
+                            _errorMessage = null;
+                          }),
                         ),
                         const SizedBox(height: 18),
-                        _AreaPreview(width: _width, length: _length),
+                        if (_mode == LandInputMode.dimensions)
+                          _DimensionsEditor(
+                            widthController: _widthController,
+                            lengthController: _lengthController,
+                          )
+                        else
+                          PlotPolygonEditor(
+                            onChanged: (LandPlot plot) =>
+                                setState(() => _polygonLand = plot),
+                          ),
+                        const SizedBox(height: 16),
+                        if (land != null) ...<Widget>[
+                          _LandSummary(land: land),
+                          const SizedBox(height: 8),
+                        ],
+                        Row(
+                          children: <Widget>[
+                            Icon(
+                              land == null
+                                  ? Icons.info_outline
+                                  : Icons.verified_outlined,
+                              size: 15,
+                              color: land == null
+                                  ? theme.colorScheme.onSurface
+                                      .withValues(alpha: 0.5)
+                                  : AppColors.accent,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                _landHint,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurface
+                                      .withValues(alpha: 0.55),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
                   _StepCard(
                     step: '03',
-                    title: 'Draw on map',
-                    subtitle: 'Trace your boundary over satellite imagery.',
-                    badge: const StatusPill(
-                      label: 'Sprint 2',
-                      color: AppColors.amber,
-                      icon: Icons.lock_clock,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.map_outlined,
-                          size: 20,
-                          color:
-                              theme.colorScheme.onSurface.withValues(alpha: 0.45),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Map drawing, snap-to-boundary and polygon area '
-                            'calculation are queued for the next sprint.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.6),
-                              height: 1.45,
-                            ),
+                    title: 'Rooms, layout & 3D',
+                    subtitle: 'Unlocks as soon as the boundary is saved.',
+                    badge: land == null
+                        ? const StatusPill(
+                            label: 'Locked',
+                            color: AppColors.amber,
+                            icon: Icons.lock_outline,
+                          )
+                        : const StatusPill(
+                            label: 'Unlocked',
+                            color: AppColors.accent,
+                            icon: Icons.lock_open,
                           ),
-                        ),
-                      ],
+                    child: Text(
+                      land == null
+                          ? 'Define the land first. Room design stays locked so '
+                              'no wall can be placed outside a real boundary.'
+                          : 'Land saved with the project. The room editor (walls, '
+                              'doors, windows and structural rules) ships in '
+                              'Sprint 3.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color:
+                            theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        height: 1.45,
+                      ),
                     ),
                   ),
+                  if (_errorMessage != null) ...<Widget>[
+                    const SizedBox(height: 16),
+                    _ErrorBanner(message: _errorMessage!),
+                  ],
                   const SizedBox(height: 26),
                   LayoutBuilder(
-                    builder: (context, constraints) {
+                    builder:
+                        (BuildContext context, BoxConstraints constraints) {
                       final Widget create = GradientButton(
-                        label: 'Create project',
+                        label: 'Save land & create project',
                         icon: Icons.auto_awesome,
                         isLoading: _isSubmitting,
-                        onPressed: _isSubmitting ? null : _createProject,
+                        onPressed: _canSubmit ? _createProject : null,
                       );
                       final Widget cancel = SizedBox(
                         height: 54,
@@ -292,7 +347,7 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
 
                       if (constraints.maxWidth < 460) {
                         return Column(
-                          children: [
+                          children: <Widget>[
                             create,
                             const SizedBox(height: 12),
                             cancel,
@@ -300,7 +355,7 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
                         );
                       }
                       return Row(
-                        children: [
+                        children: <Widget>[
                           Expanded(flex: 2, child: create),
                           const SizedBox(width: 12),
                           Expanded(child: cancel),
@@ -311,7 +366,11 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
                   const SizedBox(height: 20),
                   Center(
                     child: Text(
-                      'Saved to the in-memory mock repository',
+                      AppConfig.useMockData
+                          ? 'Mock repository — run with '
+                              '--dart-define-from-file=.env to use Supabase'
+                          : 'Saved to Supabase with row-level security',
+                      textAlign: TextAlign.center,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color:
                             theme.colorScheme.onSurface.withValues(alpha: 0.4),
@@ -323,6 +382,195 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LandModeSelector extends StatelessWidget {
+  const _LandModeSelector({required this.mode, required this.onChanged});
+
+  final LandInputMode mode;
+  final ValueChanged<LandInputMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: <Widget>[
+        ChoiceChip(
+          avatar: const Icon(Icons.straighten, size: 16),
+          label: const Text('Dimensions'),
+          selected: mode == LandInputMode.dimensions,
+          onSelected: (_) => onChanged(LandInputMode.dimensions),
+        ),
+        ChoiceChip(
+          avatar: const Icon(Icons.polyline_outlined, size: 16),
+          label: const Text('Draw polygon'),
+          selected: mode == LandInputMode.polygon,
+          onSelected: (_) => onChanged(LandInputMode.polygon),
+        ),
+      ],
+    );
+  }
+}
+
+class _DimensionsEditor extends StatelessWidget {
+  const _DimensionsEditor({
+    required this.widthController,
+    required this.lengthController,
+  });
+
+  final TextEditingController widthController;
+  final TextEditingController lengthController;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget widthField = AppTextField(
+      label: 'Width',
+      controller: widthController,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      prefixIcon: Icons.swap_horiz,
+      textInputAction: TextInputAction.next,
+      suffix: const _UnitSuffix('m'),
+      validator: (String? value) =>
+          Validators.positiveNumber(value, label: 'Width'),
+    );
+    final Widget lengthField = AppTextField(
+      label: 'Length',
+      controller: lengthController,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      prefixIcon: Icons.swap_vert,
+      suffix: const _UnitSuffix('m'),
+      validator: (String? value) =>
+          Validators.positiveNumber(value, label: 'Length'),
+    );
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        if (constraints.maxWidth < 420) {
+          return Column(
+            children: <Widget>[
+              widthField,
+              const SizedBox(height: 16),
+              lengthField,
+            ],
+          );
+        }
+        return Row(
+          children: <Widget>[
+            Expanded(child: widthField),
+            const SizedBox(width: 16),
+            Expanded(child: lengthField),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _LandSummary extends StatelessWidget {
+  const _LandSummary({required this.land});
+
+  final LandPlot land;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool narrow = MediaQuery.sizeOf(context).width < 560;
+
+    final Widget metrics = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          land.shapeLabel,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          Formatters.area(land.areaSqm),
+          style: theme.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.primary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${land.dimensionsLabel} · perimeter '
+          '${Formatters.grouped(land.perimeterMeters, decimals: 0)} m',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.58),
+          ),
+        ),
+      ],
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.16)),
+      ),
+      child: narrow
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                metrics,
+                const SizedBox(height: 14),
+                PlotShapePreview(land: land, height: 150),
+              ],
+            )
+          : Row(
+              children: <Widget>[
+                Expanded(child: metrics),
+                const SizedBox(width: 16),
+                SizedBox(
+                  width: 190,
+                  child: PlotShapePreview(land: land, height: 130),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.danger.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Icon(Icons.error_outline, size: 18, color: AppColors.danger),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurface,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -352,9 +600,9 @@ class _StepCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Row(
-            children: [
+            children: <Widget>[
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -408,131 +656,6 @@ class _UnitSuffix extends StatelessWidget {
                     .colorScheme
                     .onSurface
                     .withValues(alpha: 0.45),
-              ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AreaPreview extends StatelessWidget {
-  const _AreaPreview({required this.width, required this.length});
-
-  final double width;
-  final double length;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final bool hasDimensions = width > 0 && length > 0;
-    final double area = width * length;
-    final double perimeter = 2 * (width + length);
-    final bool stacked = MediaQuery.sizeOf(context).width < 460;
-
-    final Widget summary = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Land area',
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          hasDimensions ? Formatters.area(area) : '—',
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppColors.primary,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          hasDimensions
-              ? '${Formatters.grouped(area, decimals: area % 1 == 0 ? 0 : 1)} m² · '
-                  'fence ${Formatters.grouped(perimeter, decimals: 0)} m'
-              : 'Enter width and length to calculate',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.58),
-          ),
-        ),
-      ],
-    );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.16)),
-      ),
-      child: stacked
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                summary,
-                const SizedBox(height: 16),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: _PlotDiagram(width: width, length: length),
-                ),
-              ],
-            )
-          : Row(
-              children: [
-                Expanded(child: summary),
-                const SizedBox(width: 16),
-                _PlotDiagram(width: width, length: length),
-              ],
-            ),
-    );
-  }
-}
-
-class _PlotDiagram extends StatelessWidget {
-  const _PlotDiagram({required this.width, required this.length});
-
-  final double width;
-  final double length;
-
-  @override
-  Widget build(BuildContext context) {
-    if (width <= 0 || length <= 0) {
-      return const SizedBox.shrink();
-    }
-
-    const double maxWidth = 150;
-    const double maxHeight = 104;
-    final double ratio = width / length;
-
-    double diagramWidth = maxWidth;
-    double diagramHeight = maxWidth / ratio;
-    if (diagramHeight > maxHeight) {
-      diagramHeight = maxHeight;
-      diagramWidth = maxHeight * ratio;
-    }
-
-    return Container(
-      width: diagramWidth,
-      height: diagramHeight,
-      decoration: BoxDecoration(
-        gradient: AppColors.ctaGradient,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.28),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Center(
-        child: Text(
-          '${width.toStringAsFixed(0)} × ${length.toStringAsFixed(0)}',
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
               ),
         ),
       ),

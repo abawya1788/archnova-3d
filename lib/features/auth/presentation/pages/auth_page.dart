@@ -18,7 +18,7 @@ import '../widgets/google_sign_in_button.dart';
 /// Email/password sign in and sign up screen.
 ///
 /// The form is wired to [AuthController], but the controller uses an in-memory
-/// repository in Sprint 1 — no network calls are made.
+/// repository in Sprint 1, Supabase in Sprint 2.
 class AuthPage extends ConsumerStatefulWidget {
   const AuthPage({super.key});
 
@@ -29,10 +29,13 @@ class AuthPage extends ConsumerStatefulWidget {
 class _AuthPageState extends ConsumerState<AuthPage> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _emailController =
-      TextEditingController(text: 'demo@archnova.com');
-  final TextEditingController _passwordController =
-      TextEditingController(text: 'archnova123');
+  // Demo credentials are only prefilled while the app runs on mock data.
+  final TextEditingController _emailController = TextEditingController(
+    text: AppConfig.useMockData ? 'demo@archnova.com' : '',
+  );
+  final TextEditingController _passwordController = TextEditingController(
+    text: AppConfig.useMockData ? 'archnova123' : '',
+  );
 
   bool _isSignUp = false;
   bool _rememberMe = true;
@@ -136,7 +139,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               _buildForm(session, compact: true),
               const SizedBox(height: 20),
               Text(
-                '${AppConfig.appName} · Sprint 1 preview',
+                '${AppConfig.appName} · Sprint 2',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: Theme.of(context)
                           .colorScheme
@@ -251,7 +254,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                 ),
                 TextButton(
                   onPressed: () => _showSnack(
-                    'Password reset arrives with the real backend in Sprint 2.',
+                    'Password reset emails are sent by Supabase. Ask an admin if you are locked out.',
                   ),
                   child: const Text('Forgot password?'),
                 ),
@@ -309,18 +312,21 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               ),
             ),
             const SizedBox(height: 8),
-            _DemoAccountsCard(
-              onDemo: session.isSubmitting
-                  ? null
-                  : () => ref
-                      .read(authControllerProvider.notifier)
-                      .signInAsDemo(),
-              onAdminDemo: session.isSubmitting
-                  ? null
-                  : () => ref
-                      .read(authControllerProvider.notifier)
-                      .signInAsDemo(asAdmin: true),
-            ),
+            if (AppConfig.useMockData)
+              _DemoAccountsCard(
+                onDemo: session.isSubmitting
+                    ? null
+                    : () => ref
+                        .read(authControllerProvider.notifier)
+                        .signInAsDemo(),
+                onAdminDemo: session.isSubmitting
+                    ? null
+                    : () => ref
+                        .read(authControllerProvider.notifier)
+                        .signInAsDemo(asAdmin: true),
+              )
+            else
+              const _LiveBackendCard(),
           ],
         ),
       ),
@@ -355,6 +361,44 @@ class _ErrorBanner extends StatelessWidget {
                     color: scheme.error,
                     fontWeight: FontWeight.w500,
                   ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LiveBackendCard extends StatelessWidget {
+  const _LiveBackendCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.accent.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Icon(Icons.cloud_done_outlined,
+              size: 16, color: AppColors.accent),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Connected to Supabase. Sign up with your email — you may need '
+              'to confirm the address before the first sign in.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: muted,
+                height: 1.4,
+              ),
             ),
           ),
         ],

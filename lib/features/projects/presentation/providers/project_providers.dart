@@ -1,42 +1,46 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/config/app_config.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/repositories/mock_project_repository.dart';
+import '../../data/repositories/supabase_project_repository.dart';
+import '../../domain/entities/land_plot.dart';
 import '../../domain/entities/project.dart';
 import '../../domain/repositories/project_repository.dart';
 
-/// Overridden with a Supabase-backed implementation in Sprint 2.
-final projectRepositoryProvider = Provider<ProjectRepository>(
-  (ref) => MockProjectRepository(),
-);
+/// Backend switch: Supabase when the build carries credentials, mock otherwise.
+final projectRepositoryProvider = Provider<ProjectRepository>((ref) {
+  if (AppConfig.useMockData) return MockProjectRepository();
+  return SupabaseProjectRepository(Supabase.instance.client);
+});
 
 /// Async list of projects plus creation support.
+///
+/// The list is scoped to the signed-in user: switching accounts rebuilds the
+/// controller and refetches, so one account never sees another's workspace.
 class ProjectsController extends AsyncNotifier<List<Project>> {
   @override
   Future<List<Project>> build() {
+    final String? userId = ref.watch(currentUserProvider.select((u) => u?.id));
+    if (userId == null) return Future<List<Project>>.value(const <Project>[]);
     return ref.read(projectRepositoryProvider).fetchProjects();
   }
 
-  Future<Project?> createProject({
+  Future<Project> createProject({
     required String name,
     required String location,
-    required double plotWidthMeters,
-    required double plotLengthMeters,
+    required LandPlot land,
   }) async {
-    try {
-      final Project project =
-          await ref.read(projectRepositoryProvider).createProject(
-                name: name,
-                location: location,
-                plotWidthMeters: plotWidthMeters,
-                plotLengthMeters: plotLengthMeters,
-              );
+    final Project project =
+        await ref.read(projectRepositoryProvider).createProject(
+              name: name,
+              location: location,
+              land: land,
+            );
 
-      state = AsyncData(<Project>[project, ...state.value ?? const []]);
-      return project;
-    } on Exception catch (error, stackTrace) {
-      state = AsyncError(error, stackTrace);
-      return null;
-    }
+    state = AsyncData(<Project>[project, ...state.value ?? const <Project>[]]);
+    return project;
   }
 
   Future<void> refresh() async {
@@ -51,6 +55,20 @@ final projectsControllerProvider =
     AsyncNotifierProvider<ProjectsController, List<Project>>(
   ProjectsController.new,
 );
+
+/// Single project for the detail route, read from the cached list.
+final projectByIdProvider =
+    Provider.autoDispose.family<AsyncValue<Project?>, String>((ref, id) {
+  final AsyncValue<List<Project>> projects =
+      ref.watch(projectsControllerProvider);
+
+  return projects.whenData((List<Project> list) {
+    for (final Project project in list) {
+      if (project.id == id) return project;
+    }
+    return null;
+  });
+});
 
 /// Aggregated numbers shown on the dashboard.
 final projectStatsProvider = Provider<ProjectStats>((ref) {

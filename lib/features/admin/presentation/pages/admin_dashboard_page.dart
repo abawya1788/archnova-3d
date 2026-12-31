@@ -122,9 +122,10 @@ class AdminDashboardPage extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             'This route is restricted to accounts with the '
-                            'admin role. In Sprint 1, sign in with an email '
+                            'admin role. On mock data, sign in with an email '
                             'starting with "admin" (for example '
-                            'admin@archnova.com) to preview it.',
+                            'admin@archnova.com) to preview it. With Supabase, '
+                            'the role comes from public.users.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurface
                                   .withValues(alpha: 0.7),

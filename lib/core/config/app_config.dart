@@ -1,8 +1,8 @@
-/// Application-wide configuration.
+/// Application-wide configuration and build-time feature switches.
 ///
-/// Sprint 1 runs entirely on mock data. The Supabase credentials are read from
-/// `--dart-define` values so that wiring a real backend in Sprint 2 does not
-/// require touching the UI layer.
+/// Values marked `String.fromEnvironment` are baked in at compile time. Pass
+/// them with `--dart-define-from-file=.env` (see `.env.example`), which keeps
+/// secrets out of the repository and out of the compiled bundle's source.
 class AppConfig {
   const AppConfig._();
 
@@ -10,16 +10,34 @@ class AppConfig {
   static const String tagline = 'Design your land. Build your vision.';
   static const String appVersion = '1.0.0';
 
+  /// Supabase project URL, e.g. `https://abcdefgh.supabase.co`.
   static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-  static const String supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
-  /// True when both Supabase defines were supplied at build time.
+  /// New-style publishable key (`sb_publishable_...`). Safe to ship to clients;
+  /// it only unlocks what Row Level Security allows.
+  static const String supabasePublishableKey =
+      String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+
+  /// Legacy anon key (`eyJ...`), still accepted for older projects.
+  static const String supabaseAnonKey =
+      String.fromEnvironment('SUPABASE_ANON_KEY');
+
+  static String get supabaseKey => supabasePublishableKey.isNotEmpty
+      ? supabasePublishableKey
+      : supabaseAnonKey;
+
+  /// True when the build can talk to a real backend.
   static bool get hasSupabaseCredentials =>
-      supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+      supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
 
-  /// Master switch for the mock repositories used by the Sprint 1 build.
-  static const bool useMockData = true;
+  /// Mock repositories are only used for builds without credentials, which
+  /// keeps widget tests and offline UI work deterministic.
+  static bool get useMockData => !hasSupabaseCredentials;
 
-  /// Simulated network latency so loading states are visible during demos.
+  /// Simulated network latency used by the mock repositories.
   static const Duration mockLatency = Duration(milliseconds: 700);
+
+  /// Largest plot, in metres, the polygon editor can draw. It also bounds the
+  /// canvas and keeps the drawing scale predictable.
+  static const double maxPlotExtentMeters = 40;
 }

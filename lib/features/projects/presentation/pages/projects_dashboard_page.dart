@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
@@ -17,6 +18,7 @@ import '../../../subscription/domain/entities/subscription_plan.dart';
 import '../../../subscription/presentation/providers/subscription_providers.dart';
 import '../../../subscription/presentation/widgets/subscription_banner.dart';
 import '../../domain/entities/project.dart';
+import '../../domain/failures/project_failure.dart';
 import '../providers/project_providers.dart';
 import '../widgets/dashboard_stat_card.dart';
 import '../widgets/new_project_cta_card.dart';
@@ -79,7 +81,9 @@ class ProjectsDashboardPage extends ConsumerWidget {
                   const SizedBox(height: 28),
                   Center(
                     child: Text(
-                      'Sprint 1 preview · mock workspace data',
+                      AppConfig.useMockData
+                          ? 'Sprint 2 · mock workspace data'
+                          : 'Sprint 2 · synced with Supabase',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: Theme.of(context)
                                 .colorScheme
@@ -185,7 +189,7 @@ class _StatsSection extends StatelessWidget {
           value: isLoading ? '—' : '0',
           icon: Icons.view_in_ar_outlined,
           color: AppColors.amber,
-          caption: 'available in Sprint 2',
+          caption: 'coming in Sprint 3',
         ),
       ],
     );
@@ -304,11 +308,14 @@ class _ProjectList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (projectsAsync.hasError && !isLoading) {
+      final Object error = projectsAsync.error!;
       return AppCard(
         child: EmptyState(
           icon: Icons.cloud_off_outlined,
           title: 'Could not load your projects',
-          message: 'Something interrupted the mock data source. Try again.',
+          message: error is ProjectFailure
+              ? error.message
+              : 'The backend did not respond. Check your connection and retry.',
           action: FilledButton.tonal(
             onPressed: () =>
                 ref.read(projectsControllerProvider.notifier).refresh(),
@@ -345,13 +352,7 @@ class _ProjectList extends ConsumerWidget {
         for (final Project project in projects)
           ProjectCard(
             project: project,
-            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  '${project.name} · the 2D/3D editor arrives in Sprint 2.',
-                ),
-              ),
-            ),
+            onTap: () => context.push(RoutePaths.projectDetail(project.id)),
           ),
       ],
     );

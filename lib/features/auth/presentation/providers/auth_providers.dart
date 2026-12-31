@@ -1,31 +1,49 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../data/repositories/mock_auth_repository.dart';
+import '../../data/repositories/supabase_auth_repository.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/entities/auth_session.dart';
 import '../../domain/failures/auth_failure.dart';
 import '../../domain/repositories/auth_repository.dart';
 
-/// Swap this override for a Supabase-backed repository in Sprint 2.
+/// Backend switch: Supabase when the build carries credentials, mock otherwise.
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  assert(AppConfig.useMockData, 'Supabase repository is not wired yet');
-  return MockAuthRepository();
+  if (AppConfig.useMockData) return MockAuthRepository();
+  return SupabaseAuthRepository(Supabase.instance.client);
 });
 
 /// Single source of truth for the signed-in user.
 class AuthController extends Notifier<AuthSession> {
   @override
-  AuthSession build() => const AuthSession.unknown();
+  AuthSession build() {
+    final AuthRepository repository = ref.watch(authRepositoryProvider);
+
+    // Keep the app in sync with out-of-band session changes: token refresh,
+    // sign-out from another tab, or revocation on the server.
+    final StreamSubscription<AppUser?> subscription =
+        repository.authStateChanges.listen(
+      _applyExternalChange,
+      onError: (Object error) {},
+    );
+    ref.onDispose(subscription.cancel);
+
+    return const AuthSession.unknown();
+  }
 
   AuthRepository get _repository => ref.read(authRepositoryProvider);
 
   /// Called once from the splash screen to restore a persisted session.
   Future<void> restoreSession() async {
     try {
-      final user = await _repository.restoreSession();
+      final AppUser? user = await _repository.restoreSession();
       state = AuthSession(
-        status: user == null ? AuthStatus.unauthenticated : AuthStatus.authenticated,
+        status:
+            user == null ? AuthStatus.unauthenticated : AuthStatus.authenticated,
         user: user,
       );
     } on Exception {
@@ -53,7 +71,7 @@ class AuthController extends Notifier<AuthSession> {
     );
   }
 
-  /// Convenience entry point for reviewers / demos.
+  /// Convenience entry point for the demo buttons on the login screen.
   Future<bool> signInAsDemo({bool asAdmin = false}) {
     return signIn(
       email: asAdmin ? 'admin@archnova.com' : 'demo@archnova.com',
@@ -62,7 +80,11 @@ class AuthController extends Notifier<AuthSession> {
   }
 
   Future<void> signOut() async {
-    await _repository.signOut();
+    try {
+      await _repository.signOut();
+    } on AuthFailure {
+      // Local session is cleared regardless: the user asked to leave.
+    }
     state = const AuthSession.signedOut();
   }
 
@@ -89,10 +111,26 @@ class AuthController extends Notifier<AuthSession> {
       return false;
     }
   }
+
+  void _applyExternalChange(AppUser? user) {
+    // The splash screen owns the first restore; ignore events until it settles.
+    if (state.status == AuthStatus.unknown) return;
+
+    if (user == null) {
+      if (state.status != AuthStatus.unauthenticated) {
+        state = const AuthSession.signedOut();
+      }
+      return;
+    }
+    if (state.user?.id != user.id) {
+      state = AuthSession(status: AuthStatus.authenticated, user: user);
+    }
+  }
 }
 
 final authControllerProvider =
     NotifierProvider<AuthController, AuthSession>(AuthController.new);
 
 /// Convenience selector for widgets that only need the current user.
-final currentUserProvider = Provider((ref) => ref.watch(authControllerProvider).user);
+final currentUserProvider =
+    Provider((ref) => ref.watch(authControllerProvider).user);
