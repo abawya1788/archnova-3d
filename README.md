@@ -244,6 +244,11 @@ repository in memory:
 | Standard user | any email + password with 6+ characters (prefilled: `demo@archnova.com` / `archnova123`) |
 | Admin dashboard | any email starting with `admin`, e.g. `admin@archnova.com` |
 
+For quick manual testing against a brand-new project, turn off
+**Authentication → Providers → Email → Confirm email** in the Supabase
+dashboard; sign-up then returns a session immediately. With confirmation on
+(the default), the app tells the user to confirm the address before signing in.
+
 The login screen shows **Try demo** / **Try admin** shortcuts only in that mode.
 With Supabase credentials the shortcuts disappear and real accounts are used:
 sign up with your email, confirm the address if the project requires it, then
