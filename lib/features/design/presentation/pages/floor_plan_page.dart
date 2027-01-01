@@ -17,9 +17,11 @@ import '../controllers/floor_plan_controller.dart';
 import '../widgets/floor_plan_canvas.dart';
 import '../widgets/floor_plan_painter.dart' show roomKindColor;
 import '../widgets/rules_panel.dart';
+import '../../domain/entities/site_zone.dart';
+import '../widgets/scene_3d_view.dart';
 
-/// Sprint 3 room designer: rooms, walls, doors and windows drawn on top of the
-/// land boundary that was saved earlier.
+/// Room designer: rooms, walls, doors, windows and outdoor areas drawn on top
+/// of the land boundary saved earlier, with a 2D plan and a 3D preview.
 ///
 /// The page never creates land; it refuses to open for projects whose boundary
 /// is missing, which keeps the "land first" rule from Sprint 2 intact.
@@ -81,7 +83,7 @@ class FloorPlanPage extends ConsumerWidget {
                     .read(projectRepositoryProvider)
                     .saveFloorPlan(
                       projectId: project.id,
-                      rooms: plan.rooms,
+                      plan: plan,
                     );
                 ref
                     .read(projectsControllerProvider.notifier)
@@ -117,6 +119,7 @@ class FloorPlanWorkspace extends StatefulWidget {
 class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
   late final FloorPlanController _controller;
   bool _saving = false;
+  bool _show3d = false;
 
   @override
   void initState() {
@@ -178,11 +181,30 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
       padding: const EdgeInsets.all(10),
       child: SizedBox(
         height: wide ? double.infinity : 360,
-        child: FloorPlanCanvas(
-          key: const ValueKey<String>('plan-canvas'),
-          controller: _controller,
-        ),
+        child: _show3d
+            ? Scene3DView(
+                key: const ValueKey<String>('scene-3d'),
+                controller: _controller,
+              )
+            : FloorPlanCanvas(
+                key: const ValueKey<String>('plan-canvas'),
+                controller: _controller,
+              ),
       ),
+    );
+
+    final Widget viewSwitch = _ViewSwitch(
+      show3d: _show3d,
+      onChanged: (bool value) => setState(() => _show3d = value),
+    );
+
+    final Widget toolbarRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Expanded(child: _PlanToolbar(controller: _controller)),
+        const SizedBox(width: 10),
+        viewSwitch,
+      ],
     );
 
     final Widget panel = RulesPanel(
@@ -210,7 +232,7 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
                       Expanded(
                         child: Column(
                           children: <Widget>[
-                            _PlanToolbar(controller: _controller),
+                            toolbarRow,
                             const SizedBox(height: 10),
                             Expanded(child: canvas),
                           ],
@@ -232,7 +254,7 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
                 children: <Widget>[
                   header,
                   const SizedBox(height: 12),
-                  _PlanToolbar(controller: _controller),
+                  toolbarRow,
                   const SizedBox(height: 10),
                   canvas,
                   const SizedBox(height: 12),
@@ -283,11 +305,12 @@ class _PlanHeader extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Tooltip(
-          message: 'Delete selected room',
+          message: 'Delete selection',
           child: IconButton.outlined(
-            onPressed: controller.selectedRoom == null
+            onPressed: controller.selectedRoom == null &&
+                    controller.selectedZone == null
                 ? null
-                : controller.deleteSelectedRoom,
+                : controller.deleteSelection,
             icon: const Icon(Icons.delete_outline),
           ),
         ),
@@ -330,12 +353,14 @@ class _PlanToolbar extends StatelessWidget {
                     PlanTool.room => 'Draw room',
                     PlanTool.door => 'Door',
                     PlanTool.window => 'Window',
+                    PlanTool.zone => 'Site area',
                   }),
                   avatar: Icon(
                     switch (tool) {
                       PlanTool.room => Icons.crop_square,
                       PlanTool.door => Icons.door_front_door_outlined,
                       PlanTool.window => Icons.window_outlined,
+                      PlanTool.zone => Icons.park_outlined,
                     },
                     size: 16,
                   ),
@@ -344,9 +369,13 @@ class _PlanToolbar extends StatelessWidget {
                 ),
               const SizedBox(width: 8),
               Text(
-                controller.tool == PlanTool.room
-                    ? 'Drag on the land to draw a room.'
-                    : 'Select a room, then pick a wall.',
+                switch (controller.tool) {
+                  PlanTool.room =>
+                    'Drag a room to move it, a corner to resize it.',
+                  PlanTool.zone => 'Drag to place the entrance, garden or drive.',
+                  PlanTool.door || PlanTool.window =>
+                    'Select a room, then pick a wall.',
+                },
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
                 ),
@@ -369,6 +398,25 @@ class _PlanToolbar extends StatelessWidget {
                       backgroundColor: roomKindColor(kind),
                     ),
                     onSelected: (_) => controller.setKind(kind),
+                  ),
+              ],
+            ),
+          ] else if (controller.tool == PlanTool.zone) ...<Widget>[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final SiteZoneKind kind in SiteZoneKind.values)
+                  ChoiceChip(
+                    key: ValueKey<String>('zone-${kind.name}'),
+                    label: Text(kind.label),
+                    selected: controller.zoneKind == kind,
+                    avatar: CircleAvatar(
+                      radius: 6,
+                      backgroundColor: kind.color,
+                    ),
+                    onSelected: (_) => controller.setZoneKind(kind),
                   ),
               ],
             ),
@@ -434,6 +482,98 @@ class _Centered extends StatelessWidget {
                   child: const Text('Back to projects'),
                 ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Switches the canvas between the 2D plan and the 3D dollhouse preview.
+class _ViewSwitch extends StatelessWidget {
+  const _ViewSwitch({required this.show3d, required this.onChanged});
+
+  final bool show3d;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            _ViewSwitchButton(
+              label: '2D',
+              icon: Icons.grid_on,
+              selected: !show3d,
+              onTap: () => onChanged(false),
+            ),
+            _ViewSwitchButton(
+              label: '3D',
+              icon: Icons.view_in_ar_outlined,
+              selected: show3d,
+              onTap: () => onChanged(true),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ViewSwitchButton extends StatelessWidget {
+  const _ViewSwitchButton({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? theme.colorScheme.primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              icon,
+              size: 15,
+              color: selected
+                  ? theme.colorScheme.onPrimary
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: selected
+                    ? theme.colorScheme.onPrimary
+                    : theme.colorScheme.onSurfaceVariant,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
     );

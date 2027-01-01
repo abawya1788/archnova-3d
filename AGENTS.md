@@ -25,7 +25,7 @@ Repository notes for future agents working on this Flutter app.
 ```bash
 flutter pub get
 flutter analyze                 # must stay at "No issues found!"
-flutter test                    # 27 tests (geometry, mapper, editor, app flows)
+flutter test                    # 91 tests (geometry, mapper, editors, 3D, zones)
 flutter build web --release --dart-define-from-file=.env   # output: build/web
 cd build/web && python3 -m http.server 12000   # preview build on port 12000
 ```
@@ -71,6 +71,32 @@ working with tool timeouts.
   goes stale (this bit us once).
 - Plans persist as `projects.floor_plan` (jsonb array) through the
   `save_floor_plan` RPC, which also syncs the derived `projects.rooms` counter.
+- `ProjectRepository.saveFloorPlan` takes the whole `FloorPlan`, not a room
+  list, so zones are saved with the rooms.
+
+## 3D and site zones (Sprint 4)
+
+- `SiteZone` (entrance/garden/driveway/path) is a second entity next to `Room`.
+  Both serialise into the **same** `floor_plan` array; zones add `"type": "zone"`,
+  which is how `FloorPlan.fromJson` tells them apart and how rows written in
+  Sprint 3 keep parsing as rooms. Never add a separate column or table for this
+  without updating the mapper, the RPC and `test/site_zone_test.dart`.
+- Zone rules live in `BuildingRules` with the `zone_` code prefix: inside the
+  land is an error, overlapping the building is a warning, each kind has a
+  minimum size, and a plan is capped at 20 zones.
+- `BuildingScene.fromPlan` (pure Dart) turns a plan into `SceneFace`s:
+  floors, extruded walls split around openings (door = 2 segments + lintel,
+  window = sill + lintel + glass pane) and one flat patch per zone.
+  `Scene3DPainter` is the only renderer.
+- Painter order matters: the land polygon is painted first (its centroid depth
+  lies about the walls standing on it), then faces sorted by rank (floors and
+  site patches, then walls and glass), then far-to-near inside a rank. The
+  projection is translated and scaled to fit the viewport, so framing never
+  depends on the plot shape. Framing on the *building* radius instead of the
+  land was a real bug: the preview looked zoomed into a wall.
+- `_DragMode` in the canvas is `none/draw/drawZone/move/moveZone/resize`;
+  `RoomHandle` (four corners) drives resizing. Keep move/resize clamping inside
+  the controller, not the painter.
 
 ## Architecture rules
 
@@ -122,9 +148,9 @@ only (no text node), so resolve them with `[aria-label="..."]` when
 `get_by_text` finds nothing.
 
 Drags never reach the canvas while semantics is on: the semantics DOM overlays
-it (`elementFromPoint` returns `FLT-SEMANTICS`). Remove the host before dragging
-and interact by coordinates afterwards; semantics cannot be re-enabled without
-a reload, so measure every chip/tap position first:
+it (`elementFromPoint` returns `FLT-SEMANTICS`). Either remove the host before
+dragging (semantics cannot be re-enabled without a reload, so measure every
+chip/tap position first):
 
 ```python
 boxes = {label: await bbox(label) for label in ["Door", "Window", "Bedroom"]}
@@ -134,6 +160,18 @@ await page.evaluate("document.querySelector('flt-semantics-host')?.remove()")
 
 Wall chips (`North/East/South/West`) only exist while a non-draw tool is active,
 so their coordinates have to be derived from the kind-chip row or the screenshot.
+
+Better than removing the host: keep the text tree and let clicks through with
+`document.querySelector('flt-semantics-host').style.pointerEvents = 'none'`.
+Semantics keeps updating, so `get_by_text` and `[aria-label="..."]` still resolve
+chips and buttons after each tool switch, while `page.mouse` drags reach the
+canvas. `2D`/`3D` are plain `role="button"` nodes with text (not `aria-label`),
+so try `[aria-label="3D"]` then `[role="button"]:has-text("3D")`.
+
+On a phone viewport the designer stacks vertically: the toolbar sits above the
+canvas, so canvas drags start below ~y=500. Always
+`locator.scroll_into_view_if_needed()` before clicking on narrow layouts,
+otherwise the click lands outside the viewport and silently does nothing.
 
 ## Local database verification
 
@@ -159,6 +197,17 @@ area/perimeter computed server-side, landless project rejection, cross-user
 isolation, anon denial, no role escalation, no subscription writes) lives in the
 throwaway `/tmp/verify_migration.sh` from Sprint 2; recreate it when needed
 rather than committing it.
+
+Sprint 4 additions worth re-running after any RPC change:
+
+- all three migrations apply cleanly in order on the stub schema (Sprint 4 only
+  replaces `save_floor_plan`, it adds no column);
+- a plan with 2 rooms + 2 zones stores 4 array entries and `projects.rooms = 2`;
+- `kind: "pool"`, a zone without an id and a zero-width zone are rejected;
+- a second account gets `Project not found or not owned by you` (errcode 42501).
+
+Also note the stub needs `raw_user_meta_data jsonb` on `auth.users`, because the
+`handle_new_user` trigger reads it; without the column every insert fails.
 
 ## Pushing to GitHub
 

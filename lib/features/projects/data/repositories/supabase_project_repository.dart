@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../design/domain/entities/room.dart';
+import '../../../design/domain/entities/floor_plan.dart';
 import '../../domain/entities/land_plot.dart';
 import '../../domain/entities/project.dart';
 import '../../domain/failures/project_failure.dart';
@@ -94,16 +94,18 @@ class SupabaseProjectRepository implements ProjectRepository {
   @override
   Future<Project> saveFloorPlan({
     required String projectId,
-    required List<Room> rooms,
+    required FloorPlan plan,
   }) async {
     _requireUserId();
 
     try {
+      // Rooms and site zones share one JSON array; zone entries carry a
+      // `type` tag so the RPC can keep the room counter honest.
       await _client.rpc(
         'save_floor_plan',
         params: <String, dynamic>{
           'p_project_id': projectId,
-          'p_rooms': rooms.map((Room room) => room.toJson()).toList(),
+          'p_rooms': plan.toJson(),
         },
       );
 

@@ -27,8 +27,8 @@ class SubscriptionPage extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${plan.name} selected · secure checkout arrives with Stripe in '
-            'Sprint 3. No charge was made.',
+            '${plan.name} selected · secure checkout arrives with Stripe in a '
+            'later sprint. No charge was made.',
           ),
         ),
       );

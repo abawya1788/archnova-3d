@@ -186,10 +186,10 @@ class _StatsSection extends StatelessWidget {
         ),
         DashboardStatCard(
           label: '3D previews',
-          value: isLoading ? '—' : '0',
+          value: value(stats.projectsWithPlan),
           icon: Icons.view_in_ar_outlined,
           color: AppColors.amber,
-          caption: 'coming in Sprint 3',
+          caption: 'open in the 3D view',
         ),
       ],
     );

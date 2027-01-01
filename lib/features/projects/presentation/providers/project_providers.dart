@@ -99,6 +99,7 @@ final projectStatsProvider = Provider<ProjectStats>((ref) {
       (double sum, Project project) => sum + project.areaSquareMeters,
     ),
     totalRooms: projects.fold(0, (int sum, Project project) => sum + project.rooms),
+    projectsWithPlan: projects.where((p) => p.floorPlan.isNotEmpty).length,
   );
 });
 
@@ -109,10 +110,15 @@ class ProjectStats {
     required this.activeProjects,
     required this.totalAreaSquareMeters,
     required this.totalRooms,
+    required this.projectsWithPlan,
   });
 
   final int totalProjects;
   final int activeProjects;
   final double totalAreaSquareMeters;
   final int totalRooms;
+
+  /// Projects that already have rooms or outdoor areas, i.e. something to show
+  /// in the 3D view.
+  final int projectsWithPlan;
 }

@@ -64,6 +64,10 @@ class RulesPanel extends StatelessWidget {
             children: <Widget>[
               _Metric(label: 'Rooms', value: '${controller.plan.count}'),
               _Metric(
+                label: 'Site areas',
+                value: '${controller.plan.zoneCount}',
+              ),
+              _Metric(
                 label: 'Built',
                 value: Formatters.area(controller.plan.builtArea),
               ),

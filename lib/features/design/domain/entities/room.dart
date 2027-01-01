@@ -146,6 +146,25 @@ class RoomOpening {
   int get hashCode => Object.hash(id, kind, side, offset, width);
 }
 
+/// Corner of a room the user is dragging to resize it.
+enum RoomHandle {
+  topLeft,
+  topRight,
+  bottomLeft,
+  bottomRight;
+
+  /// The corner that stays put while this one follows the pointer.
+  RoomHandle get opposite => switch (this) {
+        RoomHandle.topLeft => RoomHandle.bottomRight,
+        RoomHandle.topRight => RoomHandle.bottomLeft,
+        RoomHandle.bottomLeft => RoomHandle.topRight,
+        RoomHandle.bottomRight => RoomHandle.topLeft,
+      };
+
+  bool get movesLeft => this == topLeft || this == bottomLeft;
+  bool get movesTop => this == topLeft || this == topRight;
+}
+
 /// A rectangular room placed on the saved land boundary.
 ///
 /// Rooms are axis-aligned in Sprint 3: it keeps the rules engine exact and the

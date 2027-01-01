@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/geometry/plot_geometry.dart';
 import '../../domain/entities/floor_plan.dart';
 import '../../domain/entities/room.dart';
+import '../../domain/entities/site_zone.dart';
 import 'plan_view.dart';
 
 /// Stable colour per room use, shared by the canvas and the toolbar chips.
@@ -25,6 +26,7 @@ class FloorPlanPainter extends CustomPainter {
     required this.plan,
     required this.view,
     required this.selectedRoomId,
+    required this.selectedZoneId,
     required this.errorRoomIds,
     required this.draftRect,
     required this.surface,
@@ -39,6 +41,7 @@ class FloorPlanPainter extends CustomPainter {
   final FloorPlan plan;
   final PlanView view;
   final String? selectedRoomId;
+  final String? selectedZoneId;
   final Set<String> errorRoomIds;
   final Rect? draftRect;
   final Color surface;
@@ -52,9 +55,48 @@ class FloorPlanPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     _paintGrid(canvas, size);
     _paintLand(canvas);
+    _paintZones(canvas);
     _paintRooms(canvas);
     _paintDraft(canvas);
     _paintLandLabel(canvas);
+  }
+
+  /// Outdoor areas sit under the building so rooms stay the focus.
+  void _paintZones(Canvas canvas) {
+    for (final SiteZone zone in plan.zones) {
+      final Rect rect = view.rectToPx(zone.x, zone.y, zone.width, zone.height);
+      final bool selected = zone.id == selectedZoneId;
+      final bool hasError = errorRoomIds.contains(zone.id);
+
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(6)),
+        Paint()..color = zone.kind.color.withValues(alpha: 0.16),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(6)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = selected ? 2.2 : 1.2
+          ..color = hasError
+              ? danger
+              : zone.kind.color.withValues(alpha: selected ? 1 : 0.75),
+      );
+
+      final TextPainter label = TextPainter(
+        text: TextSpan(
+          text: zone.label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: zone.kind.color,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: rect.width - 8);
+      if (rect.width > label.width + 10 && rect.height > 18) {
+        label.paint(canvas, rect.topLeft + const Offset(5, 4));
+      }
+    }
   }
 
   void _paintGrid(Canvas canvas, Size size) {

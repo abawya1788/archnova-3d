@@ -1,4 +1,4 @@
-import '../../../design/domain/entities/room.dart';
+import '../../../design/domain/entities/floor_plan.dart';
 import '../entities/land_plot.dart';
 import '../entities/project.dart';
 
@@ -19,12 +19,12 @@ abstract interface class ProjectRepository {
     required LandPlot land,
   });
 
-  /// Stores the Sprint 3 floor plan of an existing project.
+  /// Stores the floor plan of an existing project: rooms plus site zones.
   ///
   /// The plan must already have passed `BuildingRules`; the RPC re-checks the
   /// payload shape and syncs the derived room count.
   Future<Project> saveFloorPlan({
     required String projectId,
-    required List<Room> rooms,
+    required FloorPlan plan,
   });
 }

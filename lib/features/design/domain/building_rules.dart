@@ -2,6 +2,7 @@ import '../../../../core/geometry/plot_geometry.dart';
 import '../../projects/domain/entities/land_plot.dart';
 import 'entities/floor_plan.dart';
 import 'entities/room.dart';
+import 'entities/site_zone.dart';
 
 /// How serious a rule break is. Errors block saving; warnings are advisory and
 /// still let the plan be stored, because real design work is iterative.
@@ -55,6 +56,7 @@ class BuildingRules {
   /// Guard rails so a plan stays editable on the canvas.
   static const int maxRooms = 12;
   static const double maxCoverageRatio = 0.6;
+  static const int maxZones = 20;
 
   /// Runs every check and returns the violations in drawing order.
   static List<RuleViolation> validate({
@@ -64,7 +66,7 @@ class BuildingRules {
     final List<RuleViolation> violations = <RuleViolation>[];
     final List<PlotPoint> boundary = land.corners;
 
-    if (plan.rooms.isEmpty) {
+    if (plan.rooms.isEmpty && plan.zones.isEmpty) {
       return violations;
     }
 
@@ -112,6 +114,8 @@ class BuildingRules {
       ));
     }
 
+    _checkZones(plan, boundary, violations);
+
     if (land.areaSqm > 0 &&
         plan.builtArea / land.areaSqm > maxCoverageRatio) {
       violations.add(RuleViolation(
@@ -124,6 +128,70 @@ class BuildingRules {
     }
 
     return violations;
+  }
+
+  /// Site zones must stay on the land and out of the building footprint.
+  static void _checkZones(
+    FloorPlan plan,
+    List<PlotPoint> boundary,
+    List<RuleViolation> violations,
+  ) {
+    if (plan.zones.isEmpty) return;
+
+    if (plan.zoneCount > maxZones) {
+      violations.add(RuleViolation(
+        code: 'too_many_zones',
+        message: 'A site plan is limited to $maxZones outdoor areas.',
+        severity: RuleSeverity.warning,
+      ));
+    }
+
+    for (final SiteZone zone in plan.zones) {
+      if (zone.width < zone.kind.minimumSizeM ||
+          zone.height < zone.kind.minimumSizeM) {
+        violations.add(RuleViolation(
+          code: 'zone_too_small',
+          message: '${zone.label} must be at least '
+              '${zone.kind.minimumSizeM.toStringAsFixed(1)} m on each side.',
+          severity: RuleSeverity.error,
+          roomId: zone.id,
+        ));
+      }
+
+      if (boundary.length >= 3) {
+        for (final (double, double) corner in <(double, double)>[
+          (zone.x, zone.y),
+          (zone.right, zone.y),
+          (zone.right, zone.bottom),
+          (zone.x, zone.bottom),
+        ]) {
+          if (!polygonContainsPoint(
+            boundary,
+            PlotPoint(x: corner.$1, y: corner.$2),
+          )) {
+            violations.add(RuleViolation(
+              code: 'zone_outside_plot',
+              message: '${zone.label} crosses the land boundary.',
+              severity: RuleSeverity.error,
+              roomId: zone.id,
+            ));
+            break;
+          }
+        }
+      }
+
+      for (final Room room in plan.rooms) {
+        if (zone.overlapsRect(room.x, room.y, room.width, room.height)) {
+          violations.add(RuleViolation(
+            code: 'zone_over_building',
+            message: '${zone.label} overlaps ${room.name}.',
+            severity: RuleSeverity.warning,
+            roomId: zone.id,
+          ));
+          break;
+        }
+      }
+    }
   }
 
   /// Errors only: what must be fixed before the plan can be saved.

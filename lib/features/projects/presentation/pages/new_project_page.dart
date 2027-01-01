@@ -313,9 +313,9 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
                       land == null
                           ? 'Define the land first. Room design stays locked so '
                               'no wall can be placed outside a real boundary.'
-                          : 'Land saved with the project. The room editor (walls, '
-                              'doors, windows and structural rules) ships in '
-                              'Sprint 3.',
+                          : 'Land saved with the project. The designer opens '
+                              'right away: rooms, walls, doors, windows, outdoor '
+                              'areas and a 3D view.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color:
                             theme.colorScheme.onSurface.withValues(alpha: 0.6),

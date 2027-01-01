@@ -1,7 +1,6 @@
 import '../../../../core/config/app_config.dart';
 import '../../../../core/geometry/plot_geometry.dart';
 import '../../../design/domain/entities/floor_plan.dart';
-import '../../../design/domain/entities/room.dart';
 import '../../domain/entities/land_plot.dart';
 import '../../domain/entities/project.dart';
 import '../../domain/repositories/project_repository.dart';
@@ -59,7 +58,7 @@ class MockProjectRepository implements ProjectRepository {
   @override
   Future<Project> saveFloorPlan({
     required String projectId,
-    required List<Room> rooms,
+    required FloorPlan plan,
   }) async {
     await Future<void>.delayed(AppConfig.mockLatency);
 
@@ -70,8 +69,8 @@ class MockProjectRepository implements ProjectRepository {
     }
 
     final Project updated = _projects[index].copyWith(
-      rooms: rooms.length,
-      floorPlan: FloorPlan(rooms: List<Room>.unmodifiable(rooms)),
+      rooms: plan.count,
+      floorPlan: plan,
       updatedAt: DateTime.now(),
     );
     _projects[index] = updated;
