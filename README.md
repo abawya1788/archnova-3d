@@ -5,10 +5,10 @@ Cross-platform land-planning and architectural design app built with Flutter.
 ArchNova 3D walks a user from **land boundary → layout → room design → 3D preview**,
 on web, Android, iOS and desktop from a single codebase.
 
-> **Status: Sprint 4 — 3D preview, editable rooms and outdoor areas.**
-> The saved plan is extruded into an orbitable 3D model, rooms can be moved and
-> resized after creation, and the site layout (entrance, garden, driveway, path)
-> is drawn and stored next to the rooms.
+> **Status: Sprint 5 — subscriptions, admin metrics and Google sign-in.**
+> Plans are sold through Stripe Checkout, the admin dashboard reads a
+> role-checked `admin_overview()` aggregate instead of mock numbers, and Google
+> OAuth is wired through Supabase Auth.
 
 ![3D preview of a saved plan](docs/screenshots/19-3d-view.png)
 
@@ -17,18 +17,19 @@ on web, Android, iOS and desktop from a single codebase.
 | Area | What is implemented |
 | --- | --- |
 | Splash | Animated brand launch screen, session restore, router hand-off |
-| Auth | Sign in / sign up with validation, Supabase email+password, persisted session, Google button (UI) |
+| Auth | Sign in / sign up with validation, Supabase email+password, **Google OAuth**, persisted session |
 | Dashboard | Greeting, KPI cards, "New Project" and "Subscription" entry points, project grid |
 | Land boundary | **Mandatory** plot per project: exact dimensions *or* a hand-drawn polygon on a 1 m grid, with live shoelace area/perimeter |
 | Project detail | Land summary, scale drawing, design pipeline with room design gated on a saved boundary |
-| Subscription | Monthly/yearly toggle, three plan tiers, upgrade placeholders |
-| Admin | Total users, total projects, paid subscribers, MRR, weekly chart, newest accounts (mock) |
+| Subscription | Monthly/yearly toggle, three tiers, **Stripe Checkout**, customer portal, live plan banner |
+| Admin | Total users, projects, paid subscribers, MRR, weekly chart, newest accounts — live `admin_overview()` RPC (sample data without credentials) |
 | Shell | Sidebar on desktop/tablet, bottom navigation on phones, role-aware admin entry |
 | Room designer | **2D floor plan on the saved boundary**: drag rooms, door/window per wall, live building-rule panel, save to Supabase |
 | Editing | Rooms move by dragging the body and resize from corner handles, snapped to 0.25 m and clamped to the land |
 | Site layout | Entrance, garden, driveway and path zones drawn on the land, with area limits and overlap warnings |
 | 3D preview | Dollhouse extrusion of walls with real door/window openings, orbit + zoom, fit-to-viewport framing |
 | Backend | Supabase schema + RLS + transactional `create_project_with_plot` and `save_floor_plan` RPCs (rooms and zones in one JSON array) |
+| Billing | `subscriptions` + `billing_events` tables, three Stripe Edge Functions (checkout, portal, webhook), webhook as the only plan writer |
 
 | Land editor (dimensions) | Land editor (drawn polygon) |
 | --- | --- |
@@ -226,6 +227,10 @@ paste, in order:
 3. [`supabase/migrations/20261225_sprint4_site_plan.sql`](supabase/migrations/20261225_sprint4_site_plan.sql)
    — replaces `save_floor_plan` with the zone-aware version (same signature, so
    it is safe to re-run and safe to skip until you draw outdoor areas).
+4. [`supabase/migrations/20261226_sprint5_billing_admin.sql`](supabase/migrations/20261226_sprint5_billing_admin.sql)
+   — billing columns and `billing_events` on top of the Sprint 2
+   `subscriptions` table, the `admin_overview()` aggregate and its admin-only
+   guard.
 
 Then run `notify pgrst, 'reload schema';` (or Project settings → API → *Reload
 schema cache*). Without that reload PostgREST keeps answering `PGRST205 /
@@ -259,6 +264,106 @@ migration…"* instead of a crash.
 | Auth | `MockAuthRepository` | `SupabaseAuthRepository` — persisted session, `onAuthStateChange` keeps the router in sync |
 | Projects | `MockProjectRepository` | `SupabaseProjectRepository` — `select` with embedded `plots`, creation through the RPC |
 | Floor plan | in-memory update on save | `save_floor_plan` RPC, then a reload of the row |
+| Billing | `MockBillingRepository` (in-memory upgrade) | `SupabaseBillingRepository` → Stripe Edge Functions; plan read from `subscriptions` |
+| Admin | `MockAdminRepository` (sample numbers) | `SupabaseAdminRepository` → `admin_overview()` RPC |
+
+## Billing with Stripe (Sprint 5)
+
+The app never touches card data and never decides that a user is subscribed. It
+asks a Supabase Edge Function for a Stripe URL, opens it, and then reads the
+result from `public.subscriptions` — which only the webhook writes.
+
+```
+Pricing screen ──▶ stripe-checkout (JWT)  ──▶ Stripe Checkout ──▶ user pays
+                                                                     │
+public.subscriptions ◀── stripe-webhook (signature) ◀────────────────┘
+        │
+        └──▶ currentSubscriptionProvider (app reads plan on every launch)
+```
+
+| Piece | File |
+| --- | --- |
+| Checkout session | [`supabase/functions/stripe-checkout/index.ts`](supabase/functions/stripe-checkout/index.ts) |
+| Customer portal (change card, invoices, cancel) | [`supabase/functions/stripe-portal/index.ts`](supabase/functions/stripe-portal/index.ts) |
+| Webhook (the only writer of paid plans) | [`supabase/functions/stripe-webhook/index.ts`](supabase/functions/stripe-webhook/index.ts) |
+| Shared Stripe helpers (price map, status folding) | [`supabase/functions/_shared/stripe.ts`](supabase/functions/_shared/stripe.ts) |
+
+### 1. Create the prices
+
+In the Stripe dashboard create four recurring prices and copy their ids:
+
+| Plan | Cycle | Env var |
+| --- | --- | --- |
+| Architect ($19/mo) | monthly | `STRIPE_PRICE_ARCHITECT_MONTHLY` |
+| Architect ($180/yr) | yearly | `STRIPE_PRICE_ARCHITECT_YEARLY` |
+| Studio ($49/mo) | monthly | `STRIPE_PRICE_STUDIO_MONTHLY` |
+| Studio ($490/yr) | yearly | `STRIPE_PRICE_STUDIO_YEARLY` |
+
+### 2. Deploy the functions
+
+```bash
+supabase functions deploy stripe-checkout --no-verify-jwt=false
+supabase functions deploy stripe-portal
+supabase functions deploy stripe-webhook --no-verify-jwt   # Stripe cannot send a JWT
+```
+
+Secrets (project → Edge Functions → Secrets, or `supabase secrets set`):
+
+```bash
+STRIPE_SECRET_KEY=sk_live_...            # or sk_test_... while testing
+STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_PRICE_ARCHITECT_MONTHLY=price_...
+STRIPE_PRICE_ARCHITECT_YEARLY=price_...
+STRIPE_PRICE_STUDIO_MONTHLY=price_...
+STRIPE_PRICE_STUDIO_YEARLY=price_...
+APP_URL=https://app.archnova3d.com       # return target after checkout
+```
+
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are injected by the platform.
+
+### 3. Point Stripe at the webhook
+
+Add an endpoint `https://<ref>.supabase.co/functions/v1/stripe-webhook` and
+subscribe to `checkout.session.completed`, `customer.subscription.created`,
+`customer.subscription.updated` and `customer.subscription.deleted`. Copy the
+signing secret into `STRIPE_WEBHOOK_SECRET`.
+
+### 4. What the client does
+
+| Action | Path |
+| --- | --- |
+| Choose a paid plan | `BillingController.choose` → `stripe-checkout` → open URL |
+| Downgrade to Explorer | `BillingController.manage` → `stripe-portal` (Stripe cancels the paid subscription) |
+| Manage card / invoices | `Manage billing` button → `stripe-portal` |
+| Show the current plan | `currentSubscriptionProvider` reads `subscriptions` (free tier when the row says `explorer`) |
+
+Without Supabase credentials the app uses `MockBillingRepository`: the upgrade
+completes in memory, the plan banner and cards update, and nothing is charged.
+Without deployed functions the screen explains that billing is not configured
+yet instead of failing silently.
+
+### 5. Admin metrics
+
+`admin_overview()` returns one JSONB document — totals, plan breakdown, revenue
+in cents, seven-day activity and the newest accounts — and raises `42501` for
+anyone without `role = 'admin'` in `public.users`. Promote an account with:
+
+```sql
+update public.users set role = 'admin' where email = 'you@example.com';
+```
+
+| Admin dashboard (sample data) | Subscription on a paid plan |
+| --- | --- |
+| ![Admin](docs/screenshots/25-admin-dashboard.png) | ![Architect plan](docs/screenshots/23-subscription-architect.png) |
+
+### 6. Google sign-in
+
+Enable **Authentication → Providers → Google** in Supabase and paste the OAuth
+client id/secret. Add `https://<ref>.supabase.co/auth/v1/callback` to the Google
+authorized redirect URIs, and add your app origin (e.g.
+`http://localhost:8080`) to Supabase's redirect allow-list. On web the browser
+is handed off and the session arrives through `onAuthStateChange`; on Android
+and iOS the flow returns to the app directly.
 
 ## Land boundary editor
 
@@ -345,7 +450,7 @@ sign in. Sessions persist across reloads.
 
 ```bash
 flutter analyze     # zero issues expected
-flutter test        # 91 tests: geometry, mapping, editors, rules, 3D scene
+flutter test        # 110 tests: geometry, mapping, editors, rules, 3D, billing
 ```
 
 Coverage highlights:
@@ -369,6 +474,17 @@ Coverage highlights:
 - `test/site_zone_test.dart` — zone JSON round-trip, Sprint 3 arrays still read
   as rooms, zone rules (too small, off the land, over the building), zone
   creation/move/delete through the controller, 3D patches per zone.
+- `test/billing_controller_test.dart` — mock upgrade, Stripe URL hand-off,
+  missing Edge Function, portal refusal for free users, failed URL open, message
+  acknowledgement.
+- `test/user_subscription_test.dart` — `subscriptions` row → entity (plan, cycle,
+  status, period end), canceled subscriptions losing paid status, free defaults.
+- `test/admin_overview_mapper_test.dart` — `admin_overview()` JSONB → dashboard
+  entity, cents → dollars, tolerance for an older migration.
+- `test/auth_google_test.dart` — mock Google sign-in, disabled provider error,
+  web hand-off leaves no error behind.
+- `test/subscription_page_test.dart` — free banner and plan cards, then an
+  upgrade that flips the card to *Current plan* and reveals *Manage billing*.
 - `test/widget_test.dart` — launch → splash → login, sign in → dashboard, phone
   layout overflow guard.
 
@@ -385,15 +501,19 @@ Both migrations were additionally verified against a real PostgreSQL instance:
   `projects.rooms = 2`, an unknown zone kind or a zero-sized zone is rejected,
   a room without a name is still rejected, and another account cannot write the
   plan.
+- Sprint 5 — `admin_overview()` returns the full aggregate for an admin, raises
+  `42501` for a signed-in non-admin and refuses `anon`; the migration re-runs
+  as a no-op. `test/plan_contract_test.dart` covers the same RPCs from Dart when
+  `ARCHNOVA_PG_TEST` points at a migrated database.
 
 ## Roadmap
 
 1. ~~**Sprint 4 — 3D + layout:** extrude the saved plan into a 3D view, site
    layout (entrance, garden, driveway), room dragging/resizing after creation.~~ ✅
-2. **Sprint 5 — business layer:** subscription + billing (Stripe), real admin
-   aggregates from a service-role view, Google OAuth, password reset.
-3. **Sprint 6 — scale:** AI layout assistant, team workspaces, exports,
-   performance pass on large plots.
+2. ~~**Sprint 5 — business layer:** Stripe Checkout + customer portal, webhook
+   as the single plan writer, `admin_overview()` aggregate, Google OAuth.~~ ✅
+3. **Sprint 6 — scale:** AI layout assistant, team workspaces, PDF/DXF exports,
+   password reset, performance pass on large plots.
 
 ## Project conventions
 

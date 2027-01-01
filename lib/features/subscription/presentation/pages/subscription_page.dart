@@ -9,30 +9,72 @@ import '../../../../shared/widgets/responsive_grid.dart';
 import '../../../../shared/widgets/section_header.dart';
 import '../../../shell/presentation/widgets/session_actions.dart';
 import '../../domain/entities/subscription_plan.dart';
+import '../../domain/entities/user_subscription.dart';
+import '../providers/billing_controller.dart';
 import '../providers/subscription_providers.dart';
 import '../widgets/plan_card.dart';
 
-/// Pricing screen. Checkout is intentionally disabled in Sprint 1.
-class SubscriptionPage extends ConsumerWidget {
+/// Pricing screen backed by Stripe Checkout.
+///
+/// Prices still come from [subscriptionPlansProvider]; the *current* plan and
+/// every payment action come from [billingControllerProvider]. The page re-reads
+/// the subscription when the app comes back from the Stripe tab.
+class SubscriptionPage extends ConsumerStatefulWidget {
   const SubscriptionPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SubscriptionPage> createState() => _SubscriptionPageState();
+}
+
+class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Checkout and the portal run in another tab/browser: whatever Stripe
+      // wrote is only visible after a refetch.
+      ref.read(billingControllerProvider.notifier).refresh();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final List<SubscriptionPlan> plans = ref.watch(subscriptionPlansProvider);
-    final SubscriptionPlan current = ref.watch(currentPlanProvider);
     final BillingCycle cycle = ref.watch(billingCycleProvider);
+    final BillingState billing = ref.watch(billingControllerProvider);
+    final AsyncValue<UserSubscription> subscriptionAsync =
+        ref.watch(currentSubscriptionProvider);
+    final UserSubscription subscription = subscriptionAsync.value ??
+        const UserSubscription.free();
+    final SubscriptionPlan current = ref.watch(currentPlanProvider);
     final ThemeData theme = Theme.of(context);
 
-    void onSelect(SubscriptionPlan plan) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${plan.name} selected · secure checkout arrives with Stripe in a '
-            'later sprint. No charge was made.',
-          ),
-        ),
-      );
-    }
+    // Surface every billing outcome once, then clear it so it does not repeat
+    // on the next rebuild.
+    ref.listen<BillingState>(billingControllerProvider, (_, BillingState next) {
+      final String? message = next.message;
+      if (message == null) return;
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+      ref.read(billingControllerProvider.notifier).acknowledge();
+    });
+
+    Future<void> onSelect(SubscriptionPlan plan) =>
+        ref.read(billingControllerProvider.notifier).choose(plan, cycle);
 
     return Scaffold(
       body: SafeArea(
@@ -73,6 +115,14 @@ class SubscriptionPage extends ConsumerWidget {
                     const SessionActions(),
                   ],
                 ),
+                const SizedBox(height: 18),
+                _CurrentPlanBanner(
+                  subscription: subscription,
+                  planName: current.name,
+                  isBusy: billing.isBusy,
+                  onManage: () =>
+                      ref.read(billingControllerProvider.notifier).manage(),
+                ),
                 const SizedBox(height: 24),
                 Center(child: _BillingToggle(cycle: cycle)),
                 const SizedBox(height: 8),
@@ -93,7 +143,14 @@ class SubscriptionPage extends ConsumerWidget {
                   desktopColumns: 3,
                   children: [
                     for (final SubscriptionPlan plan in plans)
-                      PlanCard(plan: plan, cycle: cycle, onSelect: onSelect),
+                      PlanCard(
+                        plan: plan,
+                        cycle: cycle,
+                        onSelect: onSelect,
+                        isCurrent: plan.id == current.id && !subscription.isFree,
+                        isBusy: billing.isBusy &&
+                            billing.pendingPlan?.id == plan.id,
+                      ),
                   ],
                 ),
                 const SizedBox(height: 34),
@@ -143,8 +200,9 @@ class SubscriptionPage extends ConsumerWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Sprint 2 preview: plans and prices are mock data and '
-                          'no payment provider is connected yet.',
+                          'Payments are handled by Stripe Checkout. ArchNova '
+                          'never sees your card; you can cancel or change the '
+                          'card from the customer portal at any time.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurface
                                 .withValues(alpha: 0.7),
@@ -277,5 +335,84 @@ class _PerkCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Shows the plan Stripe has on file and the button that opens the portal.
+///
+/// Free users get an invitation to upgrade instead, because there is no Stripe
+/// subscription to manage yet.
+class _CurrentPlanBanner extends StatelessWidget {
+  const _CurrentPlanBanner({
+    required this.subscription,
+    required this.planName,
+    required this.isBusy,
+    required this.onManage,
+  });
+
+  final UserSubscription subscription;
+  final String planName;
+  final bool isBusy;
+  final VoidCallback onManage;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool paid = subscription.isPaid;
+
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      borderColor: (paid ? AppColors.accent : AppColors.primary)
+          .withValues(alpha: 0.28),
+      child: Row(
+        children: [
+          Icon(
+            paid ? Icons.verified_outlined : Icons.explore_outlined,
+            color: paid ? AppColors.accent : AppColors.primary,
+            size: 22,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  paid ? '$planName · ${subscription.status.label}' : 'Free plan',
+                  style: theme.textTheme.titleSmall,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _caption(),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (paid && subscription.managesInStripe) ...[
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: isBusy ? null : onManage,
+              child: const Text('Manage billing'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _caption() {
+    if (!subscription.isPaid) {
+      return '2 projects, 2D plans and 3D previews. Upgrade when you need more.';
+    }
+    final DateTime? end = subscription.currentPeriodEnd;
+    final String renewal = end == null
+        ? 'Renews automatically.'
+        : '${subscription.cancelAtPeriodEnd ? 'Ends' : 'Renews'} on '
+            '${end.day.toString().padLeft(2, '0')}/'
+            '${end.month.toString().padLeft(2, '0')}/${end.year}.';
+    return 'Billed ${subscription.cycle.label.toLowerCase()} · $renewal';
   }
 }

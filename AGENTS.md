@@ -98,6 +98,39 @@ working with tool timeouts.
   `RoomHandle` (four corners) drives resizing. Keep move/resize clamping inside
   the controller, not the painter.
 
+## Billing, admin and OAuth (Sprint 5)
+
+- Plan state has exactly one source of truth: `public.subscriptions`. The client
+  reads it through `currentSubscriptionProvider` (a `FutureProvider` keyed by
+  `currentUserProvider`, so switching accounts cannot show a stale plan). The
+  `BillingController` only holds `BillingPhase` + a one-shot `message`; it never
+  stores the plan. Do not put the subscription back into the controller state —
+  that is what made the first version race with the initial load.
+- Writes happen in the `stripe-webhook` Edge Function only (service role). The
+  client can do no more than ask `stripe-checkout` / `stripe-portal` for a URL.
+  Keep it that way: a client that "sets" its own plan is a billing bypass.
+- Plan keys are `explorer | architect | studio` in SQL and Stripe; the marketing
+  ids `free | pro | studio` live in `SubscriptionPlan.id` and are bridged by
+  `databaseId` / `appPlanId`. Prices in `demo_subscription_plans.dart` must match
+  the Stripe prices, otherwise the banner and the invoice disagree.
+- `stripe-webhook` must be deployed with `--no-verify-jwt` (Stripe cannot send a
+  Supabase JWT) and verifies the signature with `constructEventAsync`. Retries are
+  absorbed by the unique `billing_events.stripe_event_id` insert; a `23505` means
+  "already handled" and must answer 200, not 500.
+- Stripe statuses are wider than the table check constraint; `normalizeStatus`
+  folds `unpaid`/`incomplete` onto `past_due` and everything else unknown onto
+  `canceled`. Adding a status to the DB check without updating that function will
+  make webhooks fail with `23514`.
+- `admin_overview()` is `security definer` + explicit `role = 'admin'` check
+  (raises `42501`); `anon` has no execute grant. Never read other users' rows
+  client-side to compute the dashboard — that is what RLS is there to prevent.
+- After returning from the Stripe tab the pricing page refetches in
+  `didChangeAppLifecycleState(resumed)`; there is no "payment succeeded" callback
+  the app can trust, only the webhook.
+- Google OAuth: `signInWithGoogle()` returns `true` when a session already exists
+  (mobile, mock) and `false` on a web hand-off or failure. On web the session
+  arrives later through `authStateChanges`; do not treat `false` as an error.
+
 ## Architecture rules
 
 - `lib/core` = framework wiring (theme, routing, config, geometry, utils).
@@ -205,6 +238,17 @@ Sprint 4 additions worth re-running after any RPC change:
 - a plan with 2 rooms + 2 zones stores 4 array entries and `projects.rooms = 2`;
 - `kind: "pool"`, a zone without an id and a zero-width zone are rejected;
 - a second account gets `Project not found or not owned by you` (errcode 42501).
+
+Sprint 5 checks (`/tmp/pgtest/sprint5_test.sql`, plus `test/plan_contract_test.dart`
+with `ARCHNOVA_PG_TEST` set):
+
+- `admin_overview()` returns the full JSONB aggregate for an admin, raises
+  `42501` for a signed-in non-admin and is not executable by `anon`;
+- the Sprint 5 migration re-runs as a no-op (`billing_events`, indexes and the
+  RPC are all `if not exists` / `create or replace`);
+- `save_floor_plan` returns its row id, not a composite — `(public.save_floor_plan(...)).id`
+  is the assertion the Dart contract test needs, because `func() is not null` is
+  false whenever any returned column is null.
 
 Also note the stub needs `raw_user_meta_data jsonb` on `auth.users`, because the
 `handle_new_user` trigger reads it; without the column every insert fails.

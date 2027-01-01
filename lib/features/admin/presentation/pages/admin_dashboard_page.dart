@@ -12,6 +12,7 @@ import '../../../../shared/widgets/section_header.dart';
 import '../../../../shared/widgets/status_pill.dart';
 import '../../../shell/presentation/widgets/session_actions.dart';
 import '../../domain/entities/admin_overview.dart';
+import '../../domain/failures/admin_failure.dart';
 import '../providers/admin_providers.dart';
 import '../widgets/admin_stat_tile.dart';
 import '../widgets/projects_activity_chart.dart';
@@ -24,6 +25,7 @@ class AdminDashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<AdminOverview> overviewAsync =
         ref.watch(adminOverviewProvider);
+    final bool usesMockData = ref.watch(adminUsesMockDataProvider);
     final ThemeData theme = Theme.of(context);
 
     return Scaffold(
@@ -73,7 +75,9 @@ class AdminDashboardPage extends ConsumerWidget {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'Platform health across every workspace · mock data',
+                              usesMockData
+                                  ? 'Platform health across every workspace · sample data'
+                                  : 'Platform health across every workspace · live',
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: theme.colorScheme.onSurface
                                     .withValues(alpha: 0.62),
@@ -99,7 +103,9 @@ class AdminDashboardPage extends ConsumerWidget {
                       child: EmptyState(
                         icon: Icons.cloud_off_outlined,
                         title: 'Metrics unavailable',
-                        message: 'The mock admin source returned an error.',
+                        message: error is AdminFailure
+                            ? error.message
+                            : 'The admin source returned an error.',
                         action: FilledButton.tonal(
                           onPressed: () => ref.invalidate(adminOverviewProvider),
                           child: const Text('Retry'),

@@ -71,6 +71,34 @@ class AuthController extends Notifier<AuthSession> {
     );
   }
 
+  /// Google OAuth.
+  ///
+  /// Returns `true` when the session is already established (mobile, mock), and
+  /// `false` when the browser was handed off (web) or the flow failed — the
+  /// caller keeps its spinner state from [AuthSession.isSubmitting] either way.
+  Future<bool> signInWithGoogle() async {
+    state = state.copyWith(isSubmitting: true, clearError: true);
+    try {
+      final AppUser? user = await _repository.signInWithGoogle();
+      if (user == null) {
+        // Browser hand-off: the redirect comes back through authStateChanges.
+        state = state.copyWith(isSubmitting: false);
+        return false;
+      }
+      state = AuthSession(status: AuthStatus.authenticated, user: user);
+      return true;
+    } on AuthFailure catch (failure) {
+      state = state.copyWith(isSubmitting: false, errorMessage: failure.message);
+      return false;
+    } on Exception {
+      state = state.copyWith(
+        isSubmitting: false,
+        errorMessage: 'Google sign-in is unavailable right now. Try email.',
+      );
+      return false;
+    }
+  }
+
   /// Convenience entry point for the demo buttons on the login screen.
   Future<bool> signInAsDemo({bool asAdmin = false}) {
     return signIn(

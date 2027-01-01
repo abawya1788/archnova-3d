@@ -20,5 +20,13 @@ abstract interface class AuthRepository {
     String? fullName,
   });
 
+  /// Starts the Google OAuth flow.
+  ///
+  /// On the web the browser leaves for Google and comes back with a session, so
+  /// the returned future resolves only when the provider is configured to
+  /// complete in-app (mobile, or a popup build). Callers must treat a `null`
+  /// result as "handed off to the browser".
+  Future<AppUser?> signInWithGoogle();
+
   Future<void> signOut();
 }

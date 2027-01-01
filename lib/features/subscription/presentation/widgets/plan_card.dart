@@ -14,11 +14,20 @@ class PlanCard extends StatelessWidget {
     required this.plan,
     required this.cycle,
     required this.onSelect,
+    this.isCurrent = false,
+    this.isBusy = false,
   });
 
   final SubscriptionPlan plan;
   final BillingCycle cycle;
   final ValueChanged<SubscriptionPlan> onSelect;
+
+  /// True for the plan the user is actually subscribed to (from Stripe), not
+  /// from the static demo data.
+  final bool isCurrent;
+
+  /// True while a checkout for this plan is being prepared.
+  final bool isBusy;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +52,7 @@ class PlanCard extends StatelessWidget {
                   style: theme.textTheme.titleLarge,
                 ),
               ),
-              if (plan.isCurrent)
+              if (isCurrent)
                 const StatusPill(
                   label: 'Current',
                   color: AppColors.accent,
@@ -130,7 +139,7 @@ class PlanCard extends StatelessWidget {
             const SizedBox(height: 10),
           ],
           const Spacer(),
-          if (plan.isCurrent)
+          if (isCurrent)
             SizedBox(
               height: 48,
               width: double.infinity,
@@ -141,9 +150,13 @@ class PlanCard extends StatelessWidget {
             )
           else
             GradientButton(
-              label: plan.isPopular ? 'Upgrade to ${plan.name}' : 'Choose ${plan.name}',
+              label: isBusy
+                  ? 'Opening Stripe…'
+                  : plan.isPopular
+                      ? 'Upgrade to ${plan.name}'
+                      : 'Choose ${plan.name}',
               height: 48,
-              onPressed: () => onSelect(plan),
+              onPressed: isBusy ? null : () => onSelect(plan),
             ),
         ],
       ),

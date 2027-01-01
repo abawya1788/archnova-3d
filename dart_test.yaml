@@ -1,0 +1,4 @@
+tags:
+  contract:
+    # Needs ARCHNOVA_PG_TEST (a migrated PostgreSQL DSN); skipped otherwise.
+    skip: false

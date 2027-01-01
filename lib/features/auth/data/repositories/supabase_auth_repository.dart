@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/failures/auth_failure.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -77,6 +78,31 @@ class SupabaseAuthRepository implements AuthRepository {
         );
       }
       return await _profileFor(user);
+    } on AuthException catch (error) {
+      throw AuthFailure.fromSupabase(error);
+    }
+  }
+
+  @override
+  Future<AppUser?> signInWithGoogle() async {
+    try {
+      // The browser (or the platform browser sheet) takes over from here; the
+      // session arrives through `onAuthStateChange`, which the controller
+      // already listens to, so nothing is returned on web.
+      final bool launched = await _client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: AppConfig.oauthRedirectUrl,
+        authScreenLaunchMode: LaunchMode.externalApplication,
+        scopes: 'email profile',
+      );
+
+      if (!launched) {
+        throw const AuthFailure('Could not open the Google sign-in page.');
+      }
+
+      final Session? session = _client.auth.currentSession;
+      if (session == null) return null;
+      return await _profileFor(session.user);
     } on AuthException catch (error) {
       throw AuthFailure.fromSupabase(error);
     }

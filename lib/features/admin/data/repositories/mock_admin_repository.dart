@@ -1,8 +1,10 @@
 import '../../../../core/config/app_config.dart';
 import '../../domain/entities/admin_overview.dart';
+import '../../domain/repositories/admin_repository.dart';
 
-/// Static admin metrics used by the Sprint 1 dashboard.
-class MockAdminRepository {
+/// Static admin metrics used by builds without Supabase credentials.
+class MockAdminRepository implements AdminRepository {
+  @override
   Future<AdminOverview> fetchOverview() async {
     await Future<void>.delayed(AppConfig.mockLatency);
     final DateTime now = DateTime.now();

@@ -76,6 +76,27 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     // On success the router redirects to the dashboard automatically.
   }
 
+  /// Google OAuth.
+  ///
+  /// On the web the tab leaves for Google, so the snackbar only fires for the
+  /// in-app path (mock builds, mobile) or when the provider rejects the request.
+  Future<void> _signInWithGoogle() async {
+    FocusScope.of(context).unfocus();
+    final AuthController controller = ref.read(authControllerProvider.notifier);
+    final bool signedIn = await controller.signInWithGoogle();
+    if (!mounted) return;
+
+    final String? error = ref.read(authControllerProvider).errorMessage;
+    if (error != null) {
+      _showSnack(error);
+      controller.clearError();
+      return;
+    }
+    if (!signedIn && !AppConfig.useMockData) {
+      _showSnack('Opening Google sign-in…');
+    }
+  }
+
   void _showSnack(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -139,7 +160,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               _buildForm(session, compact: true),
               const SizedBox(height: 20),
               Text(
-                '${AppConfig.appName} · Sprint 4',
+                '${AppConfig.appName} · Sprint 5',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: Theme.of(context)
                           .colorScheme
@@ -288,9 +309,8 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             ),
             const SizedBox(height: 18),
             GoogleSignInButton(
-              onPressed: () => _showSnack(
-                'Google sign-in will be enabled once Supabase auth is connected.',
-              ),
+              isBusy: session.isSubmitting,
+              onPressed: _signInWithGoogle,
             ),
             const SizedBox(height: 18),
             Center(

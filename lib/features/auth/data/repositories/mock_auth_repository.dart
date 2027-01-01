@@ -47,6 +47,13 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AppUser?> signInWithGoogle() async {
+    await Future<void>.delayed(AppConfig.mockLatency);
+    // Offline builds simulate the round trip instead of leaving the app.
+    return _currentUser = _buildUser(email: 'demo.google@archnova.com');
+  }
+
+  @override
   Future<void> signOut() async {
     await Future<void>.delayed(AppConfig.mockLatency);
     _currentUser = null;

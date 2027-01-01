@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 /// Application-wide configuration and build-time feature switches.
 ///
 /// Values marked `String.fromEnvironment` are baked in at compile time. Pass
@@ -40,4 +42,18 @@ class AppConfig {
   /// Largest plot, in metres, the polygon editor can draw. It also bounds the
   /// canvas and keeps the drawing scale predictable.
   static const double maxPlotExtentMeters = 40;
+
+  /// Where Supabase sends the browser back after an OAuth round trip.
+  ///
+  /// Web builds return to the page that started the flow, which must be listed
+  /// under *Authentication → URL configuration → Redirect URLs*. Native builds
+  /// need the `archnova3d` scheme registered in the platform manifests.
+  static String get oauthRedirectUrl =>
+      kIsWeb ? Uri.base.origin : 'archnova3d://login-callback';
+
+  /// Edge Function that opens a Stripe Checkout session.
+  static const String stripeCheckoutFunction = 'stripe-checkout';
+
+  /// Edge Function that opens the Stripe customer portal (cancel / invoices).
+  static const String stripePortalFunction = 'stripe-portal';
 }
