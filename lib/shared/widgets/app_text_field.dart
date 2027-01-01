@@ -17,6 +17,8 @@ class AppTextField extends StatefulWidget {
     this.onChanged,
     this.enabled = true,
     this.autofocus = false,
+    this.maxLines = 1,
+    this.minLines,
     this.suffix,
   });
 
@@ -33,6 +35,10 @@ class AppTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final bool enabled;
   final bool autofocus;
+
+  /// Pass a larger value for prompts; `null` grows with the content.
+  final int? maxLines;
+  final int? minLines;
   final Widget? suffix;
 
   @override
@@ -72,6 +78,8 @@ class _AppTextFieldState extends State<AppTextField> {
           onChanged: widget.onChanged,
           enabled: widget.enabled,
           autofocus: widget.autofocus,
+          maxLines: widget.maxLines,
+          minLines: widget.minLines,
           style: theme.textTheme.bodyLarge,
           decoration: InputDecoration(
             hintText: widget.hint,

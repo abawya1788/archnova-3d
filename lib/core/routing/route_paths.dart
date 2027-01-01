@@ -16,6 +16,10 @@ class RoutePaths {
   static const String projectDesignSegment = 'design';
   static String projectDesign(String id) => '/projects/$id/design';
 
+  /// Sprint 6 AI layout assistant for one project.
+  static const String projectAssistantSegment = 'assistant';
+  static String projectAssistant(String id) => '/projects/$id/assistant';
+
   static const String subscription = '/subscription';
   static const String admin = '/admin';
 }

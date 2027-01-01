@@ -6,6 +6,7 @@ import '../../features/admin/presentation/pages/admin_dashboard_page.dart';
 import '../../features/auth/domain/entities/auth_session.dart';
 import '../../features/auth/presentation/pages/auth_page.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
+import '../../features/assistant/presentation/pages/ai_assistant_page.dart';
 import '../../features/design/presentation/pages/floor_plan_page.dart';
 import '../../features/projects/presentation/pages/new_project_page.dart';
 import '../../features/projects/presentation/pages/project_detail_page.dart';
@@ -110,6 +111,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                       ),
                     ),
                     routes: <RouteBase>[
+                      GoRoute(
+                        path: RoutePaths.projectAssistantSegment,
+                        parentNavigatorKey: _rootNavigatorKey,
+                        pageBuilder: (context, state) => _slidePage(
+                          state,
+                          AiAssistantPage(
+                            projectId: state.pathParameters['id'] ?? '',
+                          ),
+                        ),
+                      ),
                       GoRoute(
                         path: RoutePaths.projectDesignSegment,
                         parentNavigatorKey: _rootNavigatorKey,

@@ -25,7 +25,8 @@ Repository notes for future agents working on this Flutter app.
 ```bash
 flutter pub get
 flutter analyze                 # must stay at "No issues found!"
-flutter test                    # 91 tests (geometry, mapper, editors, 3D, zones)
+flutter test                    # 147 tests (geometry, mapper, editors, 3D, zones, AI, billing)
+flutter test test/layout_generator_test.dart   # ~1 s, pure Dart, iterate here
 flutter build web --release --dart-define-from-file=.env   # output: build/web
 cd build/web && python3 -m http.server 12000   # preview build on port 12000
 ```
@@ -131,6 +132,36 @@ working with tool timeouts.
   (mobile, mock) and `false` on a web hand-off or failure. On web the session
   arrives later through `authStateChanges`; do not treat `false` as an error.
 
+## AI assistant (Sprint 6)
+
+- Feature `lib/features/assistant`: `domain/` is pure Dart and carries all the
+  thinking — `DesignBrief` (+ bilingual parser), `LayoutGenerator`,
+  `CostEstimator`, `PlanPayloadParser`; `data/` holds the two engines;
+  `presentation/` the page, providers and cards.
+- `DesignBrief.parse` reads Arabic and English, folds Arabic-Indic digits,
+  and never throws: an empty/garbled prompt falls back to
+  `DesignBrief.inferred(landArea)` and says so in `notes`.
+- `LayoutGenerator` is deterministic (no clock, no randomness) and produces
+  plans that pass `BuildingRules` with zero errors. Tests assert no overlap,
+  grid alignment, a door per room, and a window per exterior wall; keep those
+  green when touching geometry.
+- Geometry in one sentence: the envelope (setback-inset rect, or the largest
+  inscribed rect for irregular plots) is filled by a **squarified treemap**,
+  split lines snapped to 0.25 m, then `_placeRooms` widens the footprint (and
+  finally shrinks its height) until every room clears 1.5 m minimum side.
+- `CostEstimator` is the only source of prices. `MaterialTier` holds the rates;
+  `CostEstimate.total = subtotal * 1.08`, the UI shows `low..high`. Never let a
+  model compute money.
+- `DemoLayoutAssistant` (offline, latency from `AppConfig.mockLatency`) is the
+  default; `OpenAiLayoutAssistant` is used only when a key is present, and its
+  plan replaces the local one **only if** `BuildingRules` finds no errors.
+- The OpenAI key lives in `assistantApiKeyProvider` (in-memory `Notifier`), and
+  is never logged or persisted. The settings sheet says out loud that a
+  production build should proxy through an Edge Function.
+- `AssistantWorkspace` is deliberately provider-free (same pattern as
+  `FloorPlanWorkspace`) so widget tests pump it with a fake engine and a spy
+  `onApply`.
+
 ## Architecture rules
 
 - `lib/core` = framework wiring (theme, routing, config, geometry, utils).
@@ -161,6 +192,18 @@ working with tool timeouts.
   defined`, `ValueListenable isn't a type`) means a corrupt incremental compiler
   cache, usually after a `flutter build web` ran in parallel with something
   else. `flutter clean && flutter pub get` fixes it; the code is fine.
+
+- The assistant page's prompt field is a **`textarea`** in the semantics DOM
+  (multiline `AppTextField`), not an `input`. `page.locator("textarea")` is the
+  handle; typing Arabic through `page.keyboard.type` works.
+- ActionChip labels with long Arabic strings are clipped by the canvas text
+  shaper even with `maxLines: 2`; keep example chips short.
+- `PlanView`/`FloorPlanPainter` are reused for the proposal preview with view
+  corners taken from the *building* bounds (+4 m) — framing the whole 1,400 m²
+  plot makes the proposal unreadable.
+- Generator area maths is gross: `footprint = Σ room areas × 1.12`, so rooms
+  come out ~12 % larger than their target areas. That is intentional (walls and
+  circulation), not a rounding bug.
 
 ## UI verification
 

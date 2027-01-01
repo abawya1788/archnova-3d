@@ -224,6 +224,22 @@ class _ProjectDetailBody extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (project.canDesignRooms) ...<Widget>[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => context.push(
+                          RoutePaths.projectAssistant(project.id),
+                        ),
+                        icon: const Icon(Icons.auto_awesome, size: 18),
+                        label: const Text('AI layout assistant'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
+                      ),
+                    ),
+                  ],
                   if (!project.canDesignRooms) ...<Widget>[
                     const SizedBox(height: 10),
                     Text(

@@ -305,6 +305,15 @@ class _PlanHeader extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Tooltip(
+          message: 'Ask the AI assistant for a layout',
+          child: IconButton.outlined(
+            onPressed: () =>
+                context.push(RoutePaths.projectAssistant(project.id)),
+            icon: const Icon(Icons.auto_awesome),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Tooltip(
           message: 'Delete selection',
           child: IconButton.outlined(
             onPressed: controller.selectedRoom == null &&

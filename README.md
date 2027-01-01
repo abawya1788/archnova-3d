@@ -5,14 +5,15 @@ Cross-platform land-planning and architectural design app built with Flutter.
 ArchNova 3D walks a user from **land boundary → layout → room design → 3D preview**,
 on web, Android, iOS and desktop from a single codebase.
 
-> **Status: Sprint 5 — subscriptions, admin metrics and Google sign-in.**
-> Plans are sold through Stripe Checkout, the admin dashboard reads a
-> role-checked `admin_overview()` aggregate instead of mock numbers, and Google
-> OAuth is wired through Supabase Auth.
+> **Status: Sprint 6 — AI layout assistant and cost estimation.**
+> Describe the home in Arabic or English, get a full room plan (doors and
+> windows included) inside the saved boundary, review an itemised budget, then
+> accept it into the designer or edit it by hand. Demo mode runs a bundled
+> engine with no key; add an OpenAI key to design with a language model.
 
-![3D preview of a saved plan](docs/screenshots/19-3d-view.png)
+![AI layout assistant proposal](docs/screenshots/27-ai-assistant-proposal.png)
 
-## Sprint 1 to 4 scope
+## Sprint 1 to 6 scope
 
 | Area | What is implemented |
 | --- | --- |
@@ -30,6 +31,8 @@ on web, Android, iOS and desktop from a single codebase.
 | 3D preview | Dollhouse extrusion of walls with real door/window openings, orbit + zoom, fit-to-viewport framing |
 | Backend | Supabase schema + RLS + transactional `create_project_with_plot` and `save_floor_plan` RPCs (rooms and zones in one JSON array) |
 | Billing | `subscriptions` + `billing_events` tables, three Stripe Edge Functions (checkout, portal, webhook), webhook as the only plan writer |
+| **AI layout** (Sprint 6) | Natural-language brief (Arabic/English) → rooms, doors, windows and outdoor zones inside the saved boundary; accept or edit in the designer |
+| **Cost estimate** (Sprint 6) | Itemised budget (structure, finishes, doors, windows, outdoor works, contingency) with Economy / Standard / Premium rates, repriced instantly |
 
 | Land editor (dimensions) | Land editor (drawn polygon) |
 | --- | --- |
@@ -46,6 +49,10 @@ on web, Android, iOS and desktop from a single codebase.
 | 3D preview (desktop) | 3D preview (phone) |
 | --- | --- |
 | ![3D preview](docs/screenshots/19-3d-view.png) | ![Mobile 3D](docs/screenshots/21-mobile-3d.png) |
+
+| AI assistant on a phone | AI assistant (dark) |
+| --- | --- |
+| ![AI assistant mobile](docs/screenshots/28-ai-assistant-mobile.png) | ![AI assistant dark](docs/screenshots/29-ai-assistant-dark.png) |
 
 | Project detail | Live backend login |
 | --- | --- |
@@ -416,6 +423,49 @@ of the stored boundary, plus a 3D preview of the result.
 - **Geometry helpers** live in `lib/core/geometry/plot_geometry.dart`:
   ray-casting point-in-polygon, distance to polygon boundary, grid snapping.
 
+## AI layout assistant (Sprint 6)
+
+`/projects/:id/assistant` — write what you want in plain words, get a complete
+plan on the land you already saved, and a budget to go with it.
+
+- **Brief parsing** (`lib/features/assistant/domain/entities/design_brief.dart`,
+  pure Dart) — reads Arabic *and* English, Arabic-Indic digits included:
+  `فيلا 3 غرف نوم، مطبخ وصالة` → 3 bedrooms, 1 kitchen, 1 living room, 2
+  bathrooms. Storeys and a plot area mentioned in the text are reported back
+  rather than silently ignored. No counts at all? The programme is inferred from
+  the plot size.
+- **Layout engine** (`layout_generator.dart`) — a squarified treemap partitions
+  the building envelope by the requested room areas, so rooms tile the footprint
+  exactly: no overlaps, no gaps, shared walls, every coordinate on the same
+  0.25 m grid as the canvas. Doors face the living room (the circulation hub),
+  windows go on the longest external wall, and a garden band and driveway are
+  added when the plot has room. Optional rooms are dropped (and said so) before
+  any room is pushed under the legal minimum.
+- **Cost estimation** (`cost_estimator.dart`) — gross area × structure and
+  finishes rates, plus per-door, per-window and outdoor-works quantities, an 8 %
+  contingency and a ±10 % band. Switching Economy / Standard / Premium reprices
+  locally: no new request, no new rooms.
+- **Engines** — `DemoLayoutAssistant` runs the bundled engine (offline, used by
+  default and by every test); `OpenAiLayoutAssistant` calls the Chat Completions
+  API with a strict JSON contract. A model answer is *only* used if it passes
+  `BuildingRules`; otherwise the local engine's plan is shown with a note, and
+  the budget is always computed locally.
+- **The key** — *Connect OpenAI* in the assistant header stores the key in
+  memory for the session only (no disk, no sync). For a public deployment put
+  this call behind a Supabase Edge Function so the key never reaches the
+  device; the UI copy says so.
+- **Accept or edit** — *Apply to plan* validates the proposal again, calls
+  `save_floor_plan`, patches the project list and opens the room designer, where
+  every wall, door and window can be moved by hand.
+
+```bash
+# the assistant needs nothing to work
+flutter run -d chrome
+
+# optional: design with the model instead of the bundled engine — paste a key
+# in the assistant settings (in memory only)
+```
+
 ## Demo accounts (mock builds only)
 
 Mock builds (`flutter run` without `--dart-define-from-file=.env`) keep the auth
@@ -450,7 +500,7 @@ sign in. Sessions persist across reloads.
 
 ```bash
 flutter analyze     # zero issues expected
-flutter test        # 110 tests: geometry, mapping, editors, rules, 3D, billing
+flutter test        # 147 tests: geometry, mapping, editors, rules, 3D, billing, AI
 ```
 
 Coverage highlights:
@@ -485,6 +535,22 @@ Coverage highlights:
   web hand-off leaves no error behind.
 - `test/subscription_page_test.dart` — free banner and plan cards, then an
   upgrade that flips the card to *Current plan* and reveals *Manage billing*.
+- `test/design_brief_test.dart` — Arabic and English briefs, Arabic-Indic
+  digits, explicit bathroom counts, area mismatch notes, inferred programmes.
+- `test/layout_generator_test.dart` — full programme inside the boundary, no
+  overlapping rooms, coverage limit, a door per room and a window per outside
+  wall, grid alignment, determinism, small plots dropping optional rooms,
+  L-shaped plots, missing boundary.
+- `test/cost_estimator_test.dart` — empty plan, contingency maths, tier
+  ordering, per-room costs summing to the line items, bigger house costs more.
+- `test/ai_plan_parser_test.dart` — model JSON (aliases, string numbers,
+  malformed rooms skipped), typed failure when nothing usable comes back.
+- `test/openai_assistant_test.dart` — signed request, budget computed locally,
+  401 → `invalid_key`, unreadable answer, rule-breaking model plan replaced by
+  the local engine, no call without a key.
+- `test/ai_assistant_page_test.dart` — demo pill and inferred programme,
+  generation into a proposal with rooms and cost, accept handing the plan to the
+  caller, tier switch repricing without regenerating.
 - `test/widget_test.dart` — launch → splash → login, sign in → dashboard, phone
   layout overflow guard.
 
@@ -512,8 +578,9 @@ Both migrations were additionally verified against a real PostgreSQL instance:
    layout (entrance, garden, driveway), room dragging/resizing after creation.~~ ✅
 2. ~~**Sprint 5 — business layer:** Stripe Checkout + customer portal, webhook
    as the single plan writer, `admin_overview()` aggregate, Google OAuth.~~ ✅
-3. **Sprint 6 — scale:** AI layout assistant, team workspaces, PDF/DXF exports,
-   password reset, performance pass on large plots.
+3. ~~**Sprint 6 — scale:** AI layout assistant, cost estimation.~~ ✅
+4. **Sprint 7 — exports and collaboration:** PDF/DXF plan export, team
+   workspaces, password reset, performance pass on large plots.
 
 ## Project conventions
 
