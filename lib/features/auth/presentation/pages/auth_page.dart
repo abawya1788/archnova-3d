@@ -456,7 +456,7 @@ class _DemoAccountsCard extends StatelessWidget {
                   size: 16, color: AppColors.primary),
               const SizedBox(width: 8),
               Text(
-                'Sprint 1 demo access',
+                'Demo access',
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: AppColors.primary,
