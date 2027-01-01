@@ -7,7 +7,12 @@ enum RoomKind {
   kitchen,
   bathroom,
   office,
-  garage;
+  garage,
+
+  /// Circulation spine. Only plans that need one get it (the AI generator
+  /// adds it between the public and private bands), but users can draw one by
+  /// hand with the same tool.
+  corridor;
 
   static RoomKind fromDb(Object? value) => RoomKind.values.firstWhere(
         (RoomKind kind) => kind.name == value,
@@ -21,6 +26,7 @@ enum RoomKind {
         RoomKind.bathroom => 'Bathroom',
         RoomKind.office => 'Office',
         RoomKind.garage => 'Garage',
+        RoomKind.corridor => 'Corridor',
       };
 }
 

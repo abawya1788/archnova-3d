@@ -5,6 +5,7 @@ import 'package:archnova_3d/features/design/presentation/controllers/floor_plan_
 import 'package:archnova_3d/features/design/presentation/widgets/floor_plan_canvas.dart';
 import 'package:archnova_3d/features/design/presentation/pages/floor_plan_page.dart';
 import 'package:archnova_3d/features/design/presentation/widgets/rules_panel.dart';
+import 'package:archnova_3d/features/export/data/plan_export_service.dart';
 import 'package:archnova_3d/features/projects/domain/entities/land_plot.dart';
 import 'package:archnova_3d/features/projects/domain/entities/project.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,27 @@ import 'package:material_ui/material_ui.dart';
 
 /// Sprint 3 editor: controller behaviour plus the canvas and rules panel that
 /// drive it. No backend, no router — the widget under test is the editor core.
+
+/// Captures what the "Export PDF" button would hand to the platform.
+class RecordingExporter implements PlanExportService {
+  String? projectName;
+  FloorPlan? plan;
+  LandPlot? land;
+  int calls = 0;
+
+  @override
+  Future<void> exportPdf({
+    required String projectName,
+    required LandPlot land,
+    required FloorPlan plan,
+    String? ownerName,
+  }) async {
+    calls++;
+    this.projectName = projectName;
+    this.plan = plan;
+    this.land = land;
+  }
+}
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
@@ -298,6 +320,71 @@ void main() {
       expect(savedPlan, isNotNull);
       expect(savedPlan!.count, 1);
       expect(find.text('Unsaved'), findsNothing);
+    });
+
+    testWidgets('Export PDF is disabled until there is a plan', (tester) async {
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final RecordingExporter exporter = RecordingExporter();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(useMaterial3: true),
+          home: Scaffold(
+            body: FloorPlanWorkspace(
+              project: projectFor(land),
+              onSave: (FloorPlan plan) async => projectFor(land),
+              exporter: exporter,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final Finder button = find.byKey(const ValueKey<String>('export-pdf'));
+      expect(button, findsOneWidget);
+      expect(tester.widget<IconButton>(button).onPressed, isNull);
+      expect(exporter.calls, 0);
+    });
+
+    testWidgets('Export PDF hands the drawn plan to exporter', (tester) async {
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final RecordingExporter exporter = RecordingExporter();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(useMaterial3: true),
+          home: Scaffold(
+            body: FloorPlanWorkspace(
+              project: projectFor(land),
+              onSave: (FloorPlan plan) async => projectFor(land),
+              exporter: exporter,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final Rect canvasRect =
+          tester.getRect(find.byKey(const ValueKey<String>('plan-canvas')));
+      await tester.dragFrom(
+        canvasRect.topLeft +
+            Offset(canvasRect.width * 0.30, canvasRect.height * 0.25),
+        Offset(canvasRect.width * 0.15, canvasRect.height * 0.15),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey<String>('export-pdf')));
+      await tester.pumpAndSettle();
+
+      expect(exporter.calls, 1);
+      expect(exporter.projectName, 'Test plot');
+      expect(exporter.plan!.count, 1);
+      expect(exporter.land!.areaSqm, land.areaSqm);
+      expect(find.textContaining('PDF ready'), findsOneWidget);
     });
   });
 }

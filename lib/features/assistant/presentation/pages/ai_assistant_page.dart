@@ -397,7 +397,7 @@ class _EngineBar extends StatelessWidget {
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     _Pill(
-                      label: isDemo ? 'Demo mode' : 'OpenAI',
+                      label: isDemo ? 'Demo mode' : 'Cloud engine',
                       color: isDemo ? scheme.tertiary : scheme.primary,
                     ),
                   ],
@@ -406,7 +406,8 @@ class _EngineBar extends StatelessWidget {
                 Text(
                   isDemo
                       ? 'Running the bundled engine — no key, no network.'
-                      : 'Connected to $label. The key stays in this session.',
+                      : '$label reviews your brief on the server. The key never '
+                          'reaches this device.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurface.withValues(alpha: 0.62),
                   ),
@@ -418,7 +419,7 @@ class _EngineBar extends StatelessWidget {
           TextButton.icon(
             onPressed: onOpenSettings,
             icon: const Icon(Icons.tune, size: 18),
-            label: Text(isDemo ? 'Connect OpenAI' : 'Settings'),
+            label: Text(isDemo ? 'How it works' : 'Settings'),
           ),
         ],
       ),

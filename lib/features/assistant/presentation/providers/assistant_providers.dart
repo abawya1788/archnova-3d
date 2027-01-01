@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../data/repositories/demo_layout_assistant.dart';
-import '../../data/repositories/openai_layout_assistant.dart';
+import '../../data/repositories/edge_layout_assistant.dart';
+import '../../data/repositories/layout_function_client.dart';
 import '../../domain/cost_estimator.dart';
 import '../../domain/entities/design_brief.dart';
 import '../../domain/entities/layout_proposal.dart';
@@ -9,26 +11,7 @@ import '../../domain/entities/layout_request.dart';
 import '../../domain/repositories/layout_assistant_repository.dart';
 import '../../../projects/domain/entities/land_plot.dart';
 
-/// OpenAI key for the assistant, held in memory for the session only.
-///
-/// Deliberately not persisted: a key on disk is a key in a backup, in a log and
-/// on a shared laptop. For a production build the call belongs in a Supabase
-/// Edge Function (see README), and the client keeps holding nothing.
-class AssistantKeyController extends Notifier<String> {
-  @override
-  String build() => '';
-
-  bool get hasKey => state.trim().isNotEmpty;
-
-  void setKey(String value) => state = value.trim();
-
-  void clear() => state = '';
-}
-
-final assistantApiKeyProvider =
-    NotifierProvider<AssistantKeyController, String>(AssistantKeyController.new);
-
-/// Model used when a key is present.
+/// Model asked for by the `design-plan` Edge Function.
 final assistantModelProvider = Provider<String>((ref) => 'gpt-4o-mini');
 
 /// Material tier for the budget; changing it reprices without regenerating.
@@ -44,14 +27,15 @@ final materialTierProvider =
   MaterialTierController.new,
 );
 
-/// Engine switch: OpenAI when the user added a key, the local engine otherwise.
+/// Engine switch: the Edge Function when the app is wired to a Supabase
+/// project, the bundled engine otherwise.
+///
+/// Nothing secret is needed on this side — the OpenAI key is a function secret
+/// on the server — so a production build simply ships with the project URL and
+/// anon key like the rest of the app.
 final layoutAssistantProvider = Provider<LayoutAssistantRepository>((ref) {
-  final String key = ref.watch(assistantApiKeyProvider);
-  if (key.trim().isEmpty) return const DemoLayoutAssistant();
-  return OpenAiLayoutAssistant(
-    apiKey: key,
-    model: ref.watch(assistantModelProvider),
-  );
+  if (!AppConfig.hasSupabaseCredentials) return const DemoLayoutAssistant();
+  return EdgeLayoutAssistant(client: SupabaseLayoutFunctionClient());
 });
 
 /// True when the assistant runs on the bundled engine.

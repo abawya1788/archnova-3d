@@ -10,6 +10,7 @@ import '../../../../shared/widgets/page_container.dart';
 import '../../../projects/domain/entities/project.dart';
 import '../../../projects/domain/failures/project_failure.dart';
 import '../../../projects/presentation/providers/project_providers.dart';
+import '../../../export/data/plan_export_service.dart';
 import '../../../shell/presentation/widgets/session_actions.dart';
 import '../../domain/entities/floor_plan.dart';
 import '../../domain/entities/room.dart';
@@ -107,10 +108,15 @@ class FloorPlanWorkspace extends StatefulWidget {
     super.key,
     required this.project,
     required this.onSave,
+    this.exporter = const PrintingPlanExportService(),
   });
 
   final Project project;
   final Future<Project> Function(FloorPlan plan) onSave;
+
+  /// Injected so widget tests can capture the sheet instead of opening a
+  /// platform share dialog.
+  final PlanExportService exporter;
 
   @override
   State<FloorPlanWorkspace> createState() => _FloorPlanWorkspaceState();
@@ -134,6 +140,25 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _exportPdf() async {
+    try {
+      await widget.exporter.exportPdf(
+        projectName: widget.project.name,
+        land: widget.project.land,
+        plan: _controller.plan,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('PDF ready — check your downloads')),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not export the plan ($error)')),
+      );
+    }
   }
 
   Future<void> _save() async {
@@ -215,7 +240,11 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
       onReset: _controller.reset,
     );
 
-    final Widget header = _PlanHeader(project: widget.project, controller: _controller);
+    final Widget header = _PlanHeader(
+      project: widget.project,
+      controller: _controller,
+      onExportPdf: _exportPdf,
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -275,10 +304,15 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
 }
 
 class _PlanHeader extends StatelessWidget {
-  const _PlanHeader({required this.project, required this.controller});
+  const _PlanHeader({
+    required this.project,
+    required this.controller,
+    required this.onExportPdf,
+  });
 
   final Project project;
   final FloorPlanController controller;
+  final VoidCallback onExportPdf;
 
   @override
   Widget build(BuildContext context) {
@@ -310,6 +344,15 @@ class _PlanHeader extends StatelessWidget {
             onPressed: () =>
                 context.push(RoutePaths.projectAssistant(project.id)),
             icon: const Icon(Icons.auto_awesome),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Tooltip(
+          message: 'Export this plan as a PDF',
+          child: IconButton.outlined(
+            key: const ValueKey<String>('export-pdf'),
+            onPressed: controller.plan.isEmpty ? null : onExportPdf,
+            icon: const Icon(Icons.picture_as_pdf_outlined),
           ),
         ),
         const SizedBox(width: 8),

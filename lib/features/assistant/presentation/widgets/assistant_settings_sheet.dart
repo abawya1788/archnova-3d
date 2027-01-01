@@ -1,47 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../core/config/app_config.dart';
 import '../../../../shared/widgets/gradient_button.dart';
 import '../providers/assistant_providers.dart';
 
-/// Where the user connects the real model.
+/// Explains where layouts come from.
 ///
-/// Demo mode needs nothing, so the sheet leads with that; the key is only a
-/// later upgrade and the copy says plainly where it goes and where it does not.
-class AssistantSettingsSheet extends ConsumerStatefulWidget {
+/// There is deliberately no field for an API key: the model is called from a
+/// Supabase Edge Function, so the key lives in the project's function secrets
+/// and never touches the device.
+class AssistantSettingsSheet extends ConsumerWidget {
   const AssistantSettingsSheet({super.key});
 
   @override
-  ConsumerState<AssistantSettingsSheet> createState() =>
-      _AssistantSettingsSheetState();
-}
-
-class _AssistantSettingsSheetState extends ConsumerState<AssistantSettingsSheet> {
-  late final TextEditingController _controller =
-      TextEditingController(text: ref.read(assistantApiKeyProvider));
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    ref.read(assistantApiKeyProvider.notifier).setKey(_controller.text);
-    Navigator.of(context).pop(true);
-  }
-
-  void _useDemo() {
-    ref.read(assistantApiKeyProvider.notifier).clear();
-    Navigator.of(context).pop(true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final bool hasKey = ref.watch(assistantApiKeyProvider).isNotEmpty;
+    final bool isDemo = ref.watch(assistantIsDemoProvider);
+    final String model = ref.watch(assistantModelProvider);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -61,7 +38,7 @@ class _AssistantSettingsSheetState extends ConsumerState<AssistantSettingsSheet>
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Assistant settings',
+                    'How the assistant works',
                     style: theme.textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
@@ -74,61 +51,127 @@ class _AssistantSettingsSheetState extends ConsumerState<AssistantSettingsSheet>
               ],
             ),
             const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Icon(Icons.auto_awesome, size: 18, color: scheme.primary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Demo mode is on by default: layouts come from the '
-                      'bundled engine and work offline. Add a key below to let '
-                      'OpenAI design the rooms instead.',
-                      style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
+            const _Step(
+              icon: Icons.edit_note,
+              title: 'You describe the home',
+              body: 'Arabic or English, in your own words. The brief is parsed '
+                  'into a programme of rooms before anything is drawn.',
+            ),
+            _Step(
+              icon: Icons.hub_outlined,
+              title: isDemo ? 'The bundled engine draws it' : 'The server draws it',
+              body: isDemo
+                  ? 'This build runs offline: a deterministic engine on the '
+                      'device turns the brief into rooms, doors and windows '
+                      'inside your saved boundary.'
+                  : 'Your brief travels to the ArchNova AI function on Supabase, '
+                      'which calls $model. The model key is a server secret — '
+                      'the app never holds it, so there is nothing to leak from '
+                      'a phone or a browser.',
+            ),
+            const _Step(
+              icon: Icons.rule,
+              title: 'The app checks every plan',
+              body: 'Rooms that break the building rules, the boundary or the '
+                  'coverage limit are rejected and the bundled engine takes '
+                  'over, so "Apply to designer" always saves a plan you can '
+                  'actually build.',
+            ),
+            const _Step(
+              icon: Icons.calculate_outlined,
+              title: 'Prices are computed locally',
+              body: 'The budget is gross area times the material rates in this '
+                  'build, never a number the model made up.',
+            ),
+            if (isDemo) ...<Widget>[
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: scheme.tertiary.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(Icons.info_outline, size: 18, color: scheme.tertiary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        AppConfig.hasSupabaseCredentials
+                            ? 'This build is configured for Supabase, but the '
+                                'cloud engine is unavailable, so the bundled '
+                                'engine is running.'
+                            : 'This build has no SUPABASE_URL/SUPABASE_KEY, so it '
+                                'always uses the bundled engine. Pass them with '
+                                '--dart-define to switch engines.',
+                        style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 18),
-            AppTextField(
-              label: 'OpenAI API key',
-              hint: 'sk-...',
-              controller: _controller,
-              obscureText: true,
-              prefixIcon: Icons.key_outlined,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'The key stays in memory for this session: it is not saved to '
-              'disk, not synced and not sent anywhere except api.openai.com. '
-              'For a public deployment put this call behind a server (a '
-              'Supabase Edge Function) so the key never reaches the browser.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurface.withValues(alpha: 0.62),
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: 20),
             GradientButton(
-              label: hasKey ? 'Update key' : 'Connect OpenAI',
-              icon: Icons.link,
-              onPressed: _save,
-            ),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: _useDemo,
-              icon: const Icon(Icons.offline_bolt_outlined, size: 18),
-              label: const Text('Keep using the demo engine'),
+              label: 'Got it',
+              icon: Icons.check,
+              onPressed: () => Navigator.of(context).pop(false),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _Step extends StatelessWidget {
+  const _Step({required this.icon, required this.title, required this.body});
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 16, color: scheme.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  body,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    height: 1.45,
+                    color: scheme.onSurface.withValues(alpha: 0.68),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

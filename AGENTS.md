@@ -25,7 +25,7 @@ Repository notes for future agents working on this Flutter app.
 ```bash
 flutter pub get
 flutter analyze                 # must stay at "No issues found!"
-flutter test                    # 147 tests (geometry, mapper, editors, 3D, zones, AI, billing)
+flutter test                    # 160 tests (geometry, mapper, editors, 3D, zones, AI, billing, PDF)
 flutter test test/layout_generator_test.dart   # ~1 s, pure Dart, iterate here
 flutter build web --release --dart-define-from-file=.env   # output: build/web
 cd build/web && python3 -m http.server 12000   # preview build on port 12000
@@ -152,15 +152,56 @@ working with tool timeouts.
 - `CostEstimator` is the only source of prices. `MaterialTier` holds the rates;
   `CostEstimate.total = subtotal * 1.08`, the UI shows `low..high`. Never let a
   model compute money.
-- `DemoLayoutAssistant` (offline, latency from `AppConfig.mockLatency`) is the
-  default; `OpenAiLayoutAssistant` is used only when a key is present, and its
-  plan replaces the local one **only if** `BuildingRules` finds no errors.
-- The OpenAI key lives in `assistantApiKeyProvider` (in-memory `Notifier`), and
-  is never logged or persisted. The settings sheet says out loud that a
-  production build should proxy through an Edge Function.
+- `DemoLayoutAssistant` (offline, latency from `AppConfig.mockLatency`) runs
+  whenever `AppConfig.hasSupabaseCredentials` is false. `EdgeLayoutAssistant`
+  (Sprint 7) calls the `design-plan` Edge Function instead; its plan replaces the
+  local one **only if** `BuildingRules` finds no errors.
+- **No API key exists in the app** (Sprint 7 removed `openai_prompt.dart`,
+  `openai_layout_assistant.dart` and the key provider). The OpenAI key is a
+  Supabase function secret; the client posts `{project, land, brief,
+  user_request, material_tier}` and gets `{plan, model}` back. `LayoutFunctionClient`
+  is the seam: tests inject a fake and the repository's parsing/rule-checking
+  runs for real.
 - `AssistantWorkspace` is deliberately provider-free (same pattern as
   `FloorPlanWorkspace`) so widget tests pump it with a fake engine and a spy
   `onApply`.
+
+## AI Edge Function (Sprint 7)
+
+- `supabase/functions/design-plan/`: `prompt.ts` builds the messages server-side
+  (the client cannot rewrite the prompt) and `index.ts` is the Deno handler.
+  Deploy with `supabase functions deploy design-plan`, then
+  `supabase secrets set OPENAI_API_KEY=sk-...` (`OPENAI_MODEL` optional,
+  default `gpt-4o-mini`).
+- The handler verifies the caller's JWT (`SUPABASE_URL` + `SUPABASE_ANON_KEY` +
+  the user's bearer token) before spending tokens, caps the body at 16 kB and the
+  boundary at 24 corners, and answers `{error, code}` for everything that fails.
+- Codes the client maps to messages: `unauthorized` (401), `rate_limited` (429),
+  `engine_unavailable` (503 / provider 401-403), `timeout`, `bad_response`,
+  `payload_too_large`. Never echo the provider's error body: it can leak key
+  hints. The structured log line carries user id, model, token counts and
+  duration — never the brief or the plan.
+- `index.ts` imports `@supabase/supabase-js` from `esm.sh` (Deno style); `tsc`
+  outside Deno reports that import as unresolved, which is expected.
+
+## PDF export (Sprint 7)
+
+- `lib/features/export/domain/plan_pdf_builder.dart` is pure Dart (`pdf`
+  package, A4 landscape): land polygon, zones, rooms, doors (wall gaps) and
+  windows (double lines), plus an areas/legend panel. `PrintingPlanExportService`
+  wraps `Printing.sharePdf` (download on web, share on mobile) and is injected
+  into `FloorPlanWorkspace` so tests capture the call instead of a dialog.
+- **Gotcha:** a `pw.CustomPaint` painter receives a `PdfGraphics` whose origin is
+  the **bottom-left** of the box with y pointing **up**, while widget coordinates
+  are y-down. `_Sheet` keeps two mappers (`_at` for widgets, `_atCanvas` for the
+  painter) — mixing them mirrors the drawing. Also `fillPath()` consumes the
+  path, so fill+stroke needs the single `fillAndStrokePath()` op.
+- Text uses the PDF core font (Latin-1). `PlanPdfBuilder.printable()` strips
+  anything else and falls back to "Floor plan"; Arabic labels need an embedded
+  shaped font (tracked as a follow-up).
+- Verify a sheet without a viewer: `pip install pymupdf`, then
+  `pymupdf.open('plan.pdf')[0].get_pixmap(dpi=110).save('x.png')`; `pypdf`'s
+  `extract_text()` confirms labels and area maths.
 
 ## Architecture rules
 

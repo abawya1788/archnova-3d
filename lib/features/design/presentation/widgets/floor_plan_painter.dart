@@ -16,6 +16,7 @@ Color roomKindColor(RoomKind kind) => switch (kind) {
       RoomKind.bathroom => const Color(0xFF16C7A8),
       RoomKind.office => const Color(0xFF4E8CFF),
       RoomKind.garage => const Color(0xFF8896AB),
+      RoomKind.corridor => const Color(0xFF8A93A3),
     };
 
 /// Draws the land boundary, the rooms on top if it, their walls, doors and

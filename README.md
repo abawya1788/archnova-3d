@@ -5,15 +5,15 @@ Cross-platform land-planning and architectural design app built with Flutter.
 ArchNova 3D walks a user from **land boundary → layout → room design → 3D preview**,
 on web, Android, iOS and desktop from a single codebase.
 
-> **Status: Sprint 6 — AI layout assistant and cost estimation.**
-> Describe the home in Arabic or English, get a full room plan (doors and
-> windows included) inside the saved boundary, review an itemised budget, then
-> accept it into the designer or edit it by hand. Demo mode runs a bundled
-> engine with no key; add an OpenAI key to design with a language model.
+> **Status: Sprint 7 — secure AI, corridors and PDF export.**
+> The language model now runs behind a Supabase Edge Function, so the OpenAI key
+> never reaches the device; generated plans route their doors through a corridor
+> spine; and any draft plan can be exported as an A4 PDF sheet. Builds without
+> Supabase credentials keep using the bundled engine, offline.
 
 ![AI layout assistant proposal](docs/screenshots/27-ai-assistant-proposal.png)
 
-## Sprint 1 to 6 scope
+## Sprint 1 to 7 scope
 
 | Area | What is implemented |
 | --- | --- |
@@ -437,34 +437,92 @@ plan on the land you already saved, and a budget to go with it.
 - **Layout engine** (`layout_generator.dart`) — a squarified treemap partitions
   the building envelope by the requested room areas, so rooms tile the footprint
   exactly: no overlaps, no gaps, shared walls, every coordinate on the same
-  0.25 m grid as the canvas. Doors face the living room (the circulation hub),
-  windows go on the longest external wall, and a garden band and driveway are
-  added when the plot has room. Optional rooms are dropped (and said so) before
+  0.25 m grid as the canvas. A public band faces the street, a corridor spine
+  separates it from the private block, windows go on the longest external wall,
+  and a garden band and driveway are added when the plot has room. Optional rooms are dropped (and said so) before
   any room is pushed under the legal minimum.
 - **Cost estimation** (`cost_estimator.dart`) — gross area × structure and
   finishes rates, plus per-door, per-window and outdoor-works quantities, an 8 %
   contingency and a ±10 % band. Switching Economy / Standard / Premium reprices
   locally: no new request, no new rooms.
+- **Corridors** — the private block (bedrooms, bathrooms) is split by a corridor
+  spine running from the public band to the rear wall, and doors are cut against
+  the room each one actually opens from: private rooms onto the corridor, public
+  rooms onto the living room.
 - **Engines** — `DemoLayoutAssistant` runs the bundled engine (offline, used by
-  default and by every test); `OpenAiLayoutAssistant` calls the Chat Completions
-  API with a strict JSON contract. A model answer is *only* used if it passes
-  `BuildingRules`; otherwise the local engine's plan is shown with a note, and
-  the budget is always computed locally.
-- **The key** — *Connect OpenAI* in the assistant header stores the key in
-  memory for the session only (no disk, no sync). For a public deployment put
-  this call behind a Supabase Edge Function so the key never reaches the
-  device; the UI copy says so.
+  every test and by builds without Supabase credentials); `EdgeLayoutAssistant`
+  asks the `design-plan` Edge Function (Sprint 7). A model answer is *only* used
+  if it passes `BuildingRules`; otherwise the local engine's plan is shown with a
+  note, and the budget is always computed locally.
+- **The key** — the OpenAI key is a Supabase function secret. It is never
+  compiled into the app, never entered by the user and never sent to the device:
+  the client posts the brief and the plot, the function calls the model and
+  returns a plan. See *AI layout assistant: deploying the function* below.
 - **Accept or edit** — *Apply to plan* validates the proposal again, calls
   `save_floor_plan`, patches the project list and opens the room designer, where
   every wall, door and window can be moved by hand.
 
 ```bash
-# the assistant needs nothing to work
+# bundled engine only: no backend, no key
 flutter run -d chrome
 
-# optional: design with the model instead of the bundled engine — paste a key
-# in the assistant settings (in memory only)
+# model-backed: point the app at the project whose function holds the key
+flutter run -d chrome \
+  --dart-define=SUPABASE_URL=https://<project>.supabase.co \
+  --dart-define=SUPABASE_KEY=<anon key>
 ```
+
+## AI layout assistant: deploying the function (Sprint 7)
+
+The model call moved off the device. `supabase/functions/design-plan/` holds the
+prompt (`prompt.ts`) and the handler (`index.ts`), and the key lives in function
+secrets.
+
+```bash
+supabase functions deploy design-plan
+supabase secrets set OPENAI_API_KEY=sk-...
+# optional: supabase secrets set OPENAI_MODEL=gpt-4o-mini
+```
+
+The handler:
+
+- verifies the caller's JWT (anon key + the user's access token) before doing
+  anything, so an anonymous script cannot spend your tokens;
+- caps the body at 16 kB and the boundary at 24 corners, then validates the plot
+  and the brief;
+- asks for `response_format: json_object`, times out after 45 s, and maps
+  provider failures to `engine_unavailable` / `rate_limited` / `timeout` codes
+  the app turns into readable messages;
+- logs one structured line per call (`user`, `model`, token counts, duration)
+  without the brief or the plan, so cost tracking never stores user content;
+- never echoes the provider's error body, which can contain key hints.
+
+The client (`edge_layout_assistant.dart`) re-validates the returned plan with
+`BuildingRules`, falls back to the bundled engine when the model breaks a rule,
+and keeps pricing local. On a 404 or an unconfigured project the app degrades to
+the offline engine instead of failing.
+
+## PDF export of the plan (Sprint 7)
+
+![Exported floor plan PDF](docs/screenshots/30-plan-pdf-export.png)
+
+*An AI-generated 9-room plan exported from the designer: corridor, garden and
+driveway included, areas checked against the coverage limit.*
+
+*Export PDF* in the room designer header turns the current draft into an A4
+landscape sheet (`lib/features/export/`):
+
+- the land boundary at true shape, site zones, every room with its colour, name
+  and area, doors as gaps in the wall and windows as a double line;
+- an areas table (land, built, coverage against the 60 % limit) and a legend
+  with per-room areas;
+- the platform's share/download sheet via `Printing.sharePdf`, so it works on
+  web (download), mobile (share) and desktop (save dialog).
+
+Notes: the sheet is fitted to the page and labelled *indicative drawing, not for
+construction*. Labels use the PDF core font, which is Latin-1 only — an Arabic
+project name falls back to *Floor plan* rather than printing empty boxes;
+embedding a shaped Arabic font is a tracked follow-up.
 
 ## Demo accounts (mock builds only)
 
@@ -500,7 +558,7 @@ sign in. Sessions persist across reloads.
 
 ```bash
 flutter analyze     # zero issues expected
-flutter test        # 147 tests: geometry, mapping, editors, rules, 3D, billing, AI
+flutter test        # 160 tests: geometry, mapping, editors, rules, 3D, billing, AI, PDF
 ```
 
 Coverage highlights:
@@ -535,6 +593,12 @@ Coverage highlights:
   web hand-off leaves no error behind.
 - `test/subscription_page_test.dart` — free banner and plan cards, then an
   upgrade that flips the card to *Current plan* and reveals *Manage billing*.
+- `test/edge_assistant_test.dart` — the client posts the brief and the plot and
+  nothing secret, uses a valid model plan, replaces a rule-breaking plan with the
+  bundled engine, and surfaces rate limits.
+- `test/plan_pdf_test.dart` — the export is a real PDF (`%PDF` magic + EOF), an
+  empty plan and a plot without corners still render, and non-Latin names fall
+  back instead of printing empty boxes.
 - `test/design_brief_test.dart` — Arabic and English briefs, Arabic-Indic
   digits, explicit bathroom counts, area mismatch notes, inferred programmes.
 - `test/layout_generator_test.dart` — full programme inside the boundary, no
@@ -579,8 +643,10 @@ Both migrations were additionally verified against a real PostgreSQL instance:
 2. ~~**Sprint 5 — business layer:** Stripe Checkout + customer portal, webhook
    as the single plan writer, `admin_overview()` aggregate, Google OAuth.~~ ✅
 3. ~~**Sprint 6 — scale:** AI layout assistant, cost estimation.~~ ✅
-4. **Sprint 7 — exports and collaboration:** PDF/DXF plan export, team
-   workspaces, password reset, performance pass on large plots.
+4. ~~**Sprint 7 — secure AI and exports:** server-side model call, corridor
+   circulation, PDF plan export.~~ ✅
+5. **Sprint 8 — collaboration and polish:** DXF export, team workspaces,
+   password reset, performance pass on large plots, Arabic-shaped PDF labels.
 
 ## Project conventions
 

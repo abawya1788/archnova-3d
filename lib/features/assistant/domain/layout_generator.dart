@@ -35,11 +35,14 @@ class LayoutDraft {
 /// demo mode reproducible, the proposal unit-testable, and gives the OpenAI path
 /// a sane fallback when the model answers with something that does not fit.
 ///
-/// Geometry approach: a bisection treemap partitions the building footprint by
-/// the requested room areas, so rooms always tile the footprint exactly — no
+/// Geometry approach: the footprint is split into a **public band** facing the
+/// street (living, kitchen, garage, office), a **corridor spine** and a private
+/// band at the back (bedrooms, bathrooms). Each band is filled with a squarified
+/// treemap of the requested room areas, so rooms tile the footprint exactly — no
 /// overlaps, no gaps, every wall shared. Split lines are snapped to the same
 /// 0.25 m grid the canvas uses and kept far enough from the edges that no room
-/// ends up as a sliver.
+/// ends up as a sliver. Doors are then cut into the wall each room shares with
+/// the room it opens off, which is what makes a corridor worth having.
 class LayoutGenerator {
   const LayoutGenerator._();
 
@@ -55,6 +58,16 @@ class LayoutGenerator {
 
   /// Share of the footprint given over to walls and circulation.
   static const double _circulationFactor = 1.12;
+
+  /// Corridor clear width. The legal minimum side is 1.5 m, so a spine this
+  /// wide passes `BuildingRules` exactly.
+  static const double corridorWidthM = BuildingRules.minRoomSideM;
+
+  /// A band thinner than this is not worth splitting into rooms.
+  static const double _minBandHeightM = 2.5;
+
+  /// Nobody wants a room shallower than this, even when the rules allow 1.5 m.
+  static const double _minRoomDepth = BuildingRules.minRoomSideM * 1.2;
 
   /// Rooms are kept above the rule minimum so rounding cannot push them under.
   static const double _minRoomArea = BuildingRules.minRoomAreaSqm * 1.15;
@@ -120,7 +133,10 @@ class LayoutGenerator {
     }
 
     final List<_Request> requests = _expand(brief.requirements);
-    while (requests.length > BuildingRules.maxRooms) {
+    final int corridorIndex = _corridorIndexFor(requests);
+    final int roomBudget =
+        corridorIndex >= 0 ? BuildingRules.maxRooms - 1 : BuildingRules.maxRooms;
+    while (requests.length > roomBudget) {
       if (!_dropOne(requests, notes)) break;
     }
     if (requests.isEmpty) {
@@ -177,41 +193,39 @@ class LayoutGenerator {
       footprint,
       envelope,
       programme.footprintArea,
+      programme.requests,
       programme.areas,
+      corridorIndex,
     );
     final _Box building = placement.footprint;
-    final List<_Box> boxes = placement.rooms;
     final double footprintArea = building.w * building.h;
+    if (placement.hasCorridor) {
+      notes.add('A ${corridorWidthM.toStringAsFixed(1)} m corridor runs between '
+          'the living side and the bedrooms, so every private room opens onto '
+          'circulation instead of another room.');
+    }
 
     final List<Room> rooms = <Room>[];
     final Map<RoomKind, int> counters = <RoomKind, int>{};
-    for (int i = 0; i < programme.requests.length; i++) {
-      final _Request request = programme.requests[i];
+    for (int i = 0; i < placement.requests.length; i++) {
+      final _Request request = placement.requests[i];
+      final _Box box = placement.rooms[i];
       final int index = (counters[request.kind] ?? 0) + 1;
       counters[request.kind] = index;
       rooms.add(Room(
         id: 'ai_r$i',
         name: _roomName(request.kind, index),
         kind: request.kind,
-        x: boxes[i].x,
-        y: boxes[i].y,
-        width: boxes[i].w,
-        height: boxes[i].h,
+        x: box.x,
+        y: box.y,
+        width: box.w,
+        height: box.h,
       ));
     }
 
-    final _Box? living = _firstBox(rooms, RoomKind.living);
-    final _Point anchor = living == null
-        ? _Point(building.x + building.w / 2, building.y + building.h / 2)
-        : _Point(living.x + living.w / 2, living.y + living.h / 2);
-
     final List<Room> withOpenings = rooms
         .map((Room room) => room.copyWith(
-              openings: _openings(
-                room: room,
-                footprint: building,
-                anchor: anchor,
-              ),
+              openings: _openings(room: room, rooms: rooms, footprint: building),
             ))
         .toList(growable: false);
 
@@ -404,29 +418,25 @@ class LayoutGenerator {
         RoomKind.bathroom => 'Bathroom $index',
         RoomKind.office => index == 1 ? 'Office' : 'Office $index',
         RoomKind.garage => index == 1 ? 'Garage' : 'Garage $index',
+        RoomKind.corridor => 'Corridor',
       };
 
   static String _describe(_Request request) => request.kind == RoomKind.garage
       ? 'a garage'
       : 'the ${request.kind.label.toLowerCase()}';
 
-  static _Box? _firstBox(List<Room> rooms, RoomKind kind) {
-    for (final Room room in rooms) {
-      if (room.kind == kind) {
-        return _Box(room.x, room.y, room.width, room.height);
-      }
-    }
-    return null;
-  }
-
   // --- openings ----------------------------------------------------------
 
-  /// Doors face the living room, the plan's circulation hub, and every room
-  /// with an outside wall gets a window on its longest one.
+  /// Cuts a door into the wall a room shares with what it opens off, and a
+  /// window into its longest outside wall.
+  ///
+  /// Doors are placed on the *shared* segment of the wall, so a bedroom door
+  /// really lands on the corridor and a kitchen door really lands on the living
+  /// room. The living room also gets an entrance door on the street side.
   static List<RoomOpening> _openings({
     required Room room,
+    required List<Room> rooms,
     required _Box footprint,
-    required _Point anchor,
   }) {
     final List<RoomOpening> openings = <RoomOpening>[];
     final Set<WallSide> exterior = <WallSide>{
@@ -440,46 +450,144 @@ class LayoutGenerator {
       RoomKind.living => 1.1,
       RoomKind.bathroom || RoomKind.office => 0.8,
       RoomKind.garage => 1.2,
+      RoomKind.corridor => 0.9,
       _ => 0.9,
     };
 
-    final WallSide doorSide = _doorSide(room, anchor, exterior);
-    final RoomOpening? door =
-        _place(room, doorSide, OpeningKind.door, doorWidth);
-    if (door != null) openings.add(door);
+    bool placedInterior = false;
+    for (final Room target in _doorTargets(room, rooms)) {
+      final _SharedWall? shared = _sharedWall(room, target);
+      if (shared == null) continue;
+      final RoomOpening? door = _placeAt(
+        room,
+        shared.side,
+        OpeningKind.door,
+        doorWidth,
+        shared.start,
+        shared.end,
+      );
+      if (door == null) continue;
+      openings.add(door);
+      placedInterior = true;
+      break;
+    }
 
+    // The living room opens to the street: the entrance is in the south wall,
+    // which is the side the garden and entrance zone sit on.
+    if (room.kind == RoomKind.living && exterior.contains(WallSide.south)) {
+      final RoomOpening? entrance = _placeAt(
+        room,
+        WallSide.south,
+        OpeningKind.door,
+        1.2,
+        room.x,
+        room.right,
+      );
+      if (entrance != null &&
+          !openings.any((RoomOpening o) => o.side == WallSide.south)) {
+        openings.add(entrance);
+      }
+    }
+
+    if (!placedInterior && openings.isEmpty) {
+      // Nothing to open onto (single-room plan): face the middle of the plan.
+      final _Point centre = _Point(
+        footprint.x + footprint.w / 2,
+        footprint.y + footprint.h / 2,
+      );
+      final RoomOpening? door =
+          _place(room, _doorSide(room, centre, exterior), OpeningKind.door, doorWidth);
+      if (door != null) openings.add(door);
+    }
+
+    final Set<WallSide> doorSides =
+        openings.map((RoomOpening o) => o.side).toSet();
     final List<WallSide> windowSides = exterior
-        .where((WallSide side) => side != doorSide)
+        .where((WallSide side) => !doorSides.contains(side))
         .toList(growable: false)
       ..sort((WallSide a, WallSide b) =>
           room.wallLength(b).compareTo(room.wallLength(a)));
 
-    if (windowSides.isNotEmpty) {
+    if (windowSides.isNotEmpty && room.kind != RoomKind.corridor) {
       final WallSide side = windowSides.first;
       final double wall = room.wallLength(side);
       final double width = switch (room.kind) {
         RoomKind.bathroom => 0.6,
         RoomKind.kitchen => math.min(wall * 0.35, 1.2),
         RoomKind.living => math.min(wall * 0.45, 2.4),
+        RoomKind.garage => math.min(wall * 0.5, 2.4),
         _ => math.min(wall * 0.4, 1.8),
       };
-      final RoomOpening? window =
-          _place(room, side, OpeningKind.window, width);
+      final RoomOpening? window = _place(room, side, OpeningKind.window, width);
       if (window != null) openings.add(window);
     }
 
     return openings;
   }
 
-  static WallSide _doorSide(Room room, _Point anchor, Set<WallSide> exterior) {
-    if (room.kind == RoomKind.living) {
-      final List<WallSide> sides =
-          exterior.isEmpty ? WallSide.values.toList() : exterior.toList();
-      sides.sort((WallSide a, WallSide b) =>
-          room.wallLength(b).compareTo(room.wallLength(a)));
-      return sides.first;
+  /// Rooms this one should open off, best first.
+  ///
+  /// Bedrooms and bathrooms open onto the corridor — that is the whole point of
+  /// having one — while the public rooms open off the living room. Anything
+  /// else is a last resort so no room ends up without a door.
+  static List<Room> _doorTargets(Room room, List<Room> rooms) {
+    bool notSelf(Room other) => other.id != room.id;
+    final bool private = room.kind == RoomKind.bedroom ||
+        room.kind == RoomKind.bathroom;
+    final List<Room> corridor = rooms
+        .where((Room r) => notSelf(r) && r.kind == RoomKind.corridor)
+        .toList(growable: false);
+    final List<Room> living = rooms
+        .where((Room r) => notSelf(r) && r.kind == RoomKind.living)
+        .toList(growable: false);
+    final List<Room> rest = rooms
+        .where((Room r) =>
+            notSelf(r) &&
+            r.kind != RoomKind.living &&
+            r.kind != RoomKind.corridor)
+        .toList(growable: false);
+
+    return private
+        ? <Room>[...corridor, ...living, ...rest]
+        : <Room>[...living, ...corridor, ...rest];
+  }
+
+  /// The stretch of wall two rooms have in common, in [room]'s own wall
+  /// coordinates, or null when fewer than a door width of wall is shared.
+  static _SharedWall? _sharedWall(Room room, Room other) {
+    const double overlapNeeded = BuildingRules.minDoorWidthM + 0.3;
+
+    _SharedWall? build(WallSide side, double start, double end) {
+      final double from = math.max(start, 0);
+      final double to = math.min(end, room.wallLength(side));
+      if (to - from < overlapNeeded) return null;
+      return _SharedWall(side, _round(from), _round(to));
     }
 
+    // North/south neighbours share a length of wall in x.
+    final double xStart = math.max(room.x, other.x);
+    final double xEnd = math.min(room.right, other.right);
+    if ((room.y - other.bottom).abs() < _eps) {
+      return build(WallSide.north, xStart - room.x, xEnd - room.x);
+    }
+    if ((room.bottom - other.y).abs() < _eps) {
+      return build(WallSide.south, xStart - room.x, xEnd - room.x);
+    }
+
+    // East/west neighbours share a length of wall in y.
+    final double yStart = math.max(room.y, other.y);
+    final double yEnd = math.min(room.bottom, other.bottom);
+    if ((room.x - other.right).abs() < _eps) {
+      return build(WallSide.west, yStart - room.y, yEnd - room.y);
+    }
+    if ((room.right - other.x).abs() < _eps) {
+      return build(WallSide.east, yStart - room.y, yEnd - room.y);
+    }
+
+    return null;
+  }
+
+  static WallSide _doorSide(Room room, _Point anchor, Set<WallSide> exterior) {
     final double dx = anchor.x - (room.x + room.width / 2);
     final double dy = anchor.y - (room.y + room.height / 2);
     if (dx.abs() >= dy.abs()) {
@@ -488,15 +596,38 @@ class LayoutGenerator {
     return dy >= 0 ? WallSide.south : WallSide.north;
   }
 
-  /// Centres an opening on [side], shrinking it when the wall is short.
+  /// Centres an opening on [side], shrinking it when the wall is short, and
+  /// keeps it inside [from]..[to] so a door on a shared wall stays in the
+  /// shared part.
   static RoomOpening? _place(
     Room room,
     WallSide side,
     OpeningKind kind,
+    double width, {
+    double? from,
+    double? to,
+  }) => _placeAt(
+    room,
+    side,
+    kind,
+    width,
+    from ?? 0,
+    to ?? room.wallLength(side),
+  );
+
+  static RoomOpening? _placeAt(
+    Room room,
+    WallSide side,
+    OpeningKind kind,
     double width,
+    double from,
+    double to,
   ) {
     final double wall = room.wallLength(side);
-    final double usable = wall - _wallMarginM * 2;
+    final double start = from.clamp(0, wall);
+    final double end = to.clamp(start, wall);
+    final double span = end - start;
+    final double usable = math.min(span, wall - _wallMarginM * 2);
     if (usable <= 0) return null;
 
     final double minWidth = kind == OpeningKind.door
@@ -510,9 +641,9 @@ class LayoutGenerator {
     if (finalWidth < minWidth) return null;
     finalWidth = _round(finalWidth);
 
+    final double centred = start + (span - finalWidth) / 2;
     final double offset = _round(
-      ((wall - finalWidth) / 2)
-          .clamp(_wallMarginM, wall - finalWidth - _wallMarginM),
+      centred.clamp(_wallMarginM, math.max(_wallMarginM, wall - finalWidth - _wallMarginM)),
     );
 
     return RoomOpening(
@@ -588,49 +719,357 @@ class LayoutGenerator {
 
   // --- placement ---------------------------------------------------------
 
-  /// Partitions the footprint into rooms, shrinking the building slightly until
-  /// every room clears the minimum side. Without this search a tall band can
-  /// squeeze a bathroom to 1.25 m wide even though the areas are right.
+  /// Index where the private rooms start (bedrooms, bathrooms), i.e. where the
+  /// corridor belongs — or -1 when the plan does not need one.
+  ///
+  /// A spine only pays for itself when there is a public side and a private
+  /// side to separate, and enough rooms for a run of doors to be worth it.
+  static int _corridorIndexFor(List<_Request> requests) {
+    if (requests.length < 4) return -1;
+    int first = -1;
+    int publicRooms = 0;
+    int privateRooms = 0;
+    for (int i = 0; i < requests.length; i++) {
+      final bool isPrivate = _isPrivate(requests[i].kind);
+      if (isPrivate) {
+        first = first < 0 ? i : first;
+        privateRooms++;
+      } else {
+        publicRooms++;
+      }
+    }
+    if (first <= 0 || publicRooms == 0 || privateRooms == 0) return -1;
+    return first;
+  }
+
+  static bool _isPrivate(RoomKind kind) =>
+      kind == RoomKind.bedroom || kind == RoomKind.bathroom;
+
+  /// Fills the footprint with rooms, widening the building (and finally cutting
+  /// its height) until every room clears the minimum side. A tall band can
+  /// squeeze a bathroom to 1.25 m wide even though its area is right, and the
+  /// corridor makes that easier to hit, so the search matters.
+  ///
+  /// If a corridor plan never comes out legal, the corridor is dropped and the
+  /// plan is filled as one block instead of failing.
   static _Placement _placeRooms(
     _Box footprint,
     _Box envelope,
     double targetArea,
+    List<_Request> requests,
     List<double> areas,
+    int corridorIndex,
   ) {
-    _Box box = footprint;
-    List<_Box> rooms = _partitionFor(box, areas);
-
-    for (int attempt = 0; attempt < 64 && !_roomsFit(rooms); attempt++) {
-      // Widening keeps the requested floor area and only makes the rooms
-      // wider, which is what a squeezed bathroom needs. Shrinking the height
-      // is the fallback once the envelope is used up.
-      final double wider = _round(box.w + gridStepM);
-      final double widerHeight = _floorToGrid(targetArea / wider);
-      if (wider <= envelope.w && widerHeight >= _minFootprintM) {
-        box = _Box(
-          _floorToGrid(envelope.x + (envelope.w - wider) / 2),
-          box.y,
-          wider,
-          widerHeight,
-        );
-      } else if (box.h - gridStepM >= _minFootprintM) {
-        box = _Box(box.x, box.y, box.w, _round(box.h - gridStepM));
-      } else {
-        break;
-      }
-      rooms = _partitionFor(box, areas);
+    if (corridorIndex >= 0) {
+      final _Placement banded = _searchPlacement(
+        footprint,
+        envelope,
+        targetArea,
+        requests,
+        areas,
+        corridorIndex,
+      );
+      if (_roomsFit(banded.rooms)) return banded;
     }
 
-    return _Placement(footprint: box, rooms: rooms);
+    return _searchPlacement(
+      footprint,
+      envelope,
+      targetArea,
+      requests,
+      areas,
+      -1,
+    );
+  }
+
+  /// Tries candidate building proportions, nearest the ideal aspect first, and
+  /// keeps the first that produces only legal rooms. Widening alone is not
+  /// enough once the plan is banded: a band can be too shallow, and the fix for
+  /// that is a narrower (taller) building, not a wider one.
+  static _Placement _searchPlacement(
+    _Box footprint,
+    _Box envelope,
+    double targetArea,
+    List<_Request> requests,
+    List<double> areas,
+    int corridorIndex,
+  ) {
+    final double idealWidth = math.sqrt(targetArea * 1.45);
+    _Placement? legal;
+    _Placement? comfortable;
+
+    for (int step = 0; step <= 24; step++) {
+      for (final int sign in const <int>[1, -1]) {
+        if (step == 0 && sign < 0) continue;
+        final double width = _floorToGrid(idealWidth + sign * step * gridStepM);
+        if (width < 5 || width > envelope.w) continue;
+        final double height = _floorToGrid(targetArea / width);
+        if (height < _minFootprintM || height > envelope.h) continue;
+
+        final _Box box = _Box(
+          _floorToGrid(envelope.x + (envelope.w - width) / 2),
+          footprint.y,
+          width,
+          height,
+        );
+        final _Placement placement =
+            _layoutFor(box, requests, areas, corridorIndex);
+        // A banded request that came back unbanded means the footprint cannot
+        // hold a corridor at this proportion, so try the next one.
+        if (corridorIndex >= 0 && !placement.hasCorridor) continue;
+        comfortable ??= _roomsComfortable(placement.rooms) ? placement : null;
+        legal ??= _roomsFit(placement.rooms) ? placement : null;
+        if (comfortable != null) return comfortable;
+      }
+    }
+
+    // Nothing was comfortable: fall back to the first legal plan, and if there
+    // is none, to the ideal proportion so the caller still has something to
+    // show (the rules panel will flag whatever is wrong with it).
+    return legal ?? _layoutFor(footprint, requests, areas, -1);
+  }
+
+  /// Public band at the street side (living, kitchen, garage, office), private
+  /// block at the back split by a corridor that runs from the public band to
+  /// the rear wall.
+  ///
+  /// The spine is vertical on purpose: every private room then sits beside it,
+  /// so a bedroom never has to be crossed to reach another bedroom — which is
+  /// what a single horizontal spine ends up forcing once there are more than
+  /// four private rooms.
+  static _Placement _layoutFor(
+    _Box footprint,
+    List<_Request> requests,
+    List<double> areas,
+    int corridorIndex,
+  ) {
+    if (corridorIndex < 0) {
+      return _Placement(
+        footprint: footprint,
+        requests: requests,
+        rooms: _partitionFor(footprint, areas),
+        hasCorridor: false,
+      );
+    }
+
+    final List<double> publicAreas = areas.sublist(0, corridorIndex);
+    final List<double> privateAreas = areas.sublist(corridorIndex);
+    final double publicArea = _sumAreas(publicAreas);
+    final double privateArea = _sumAreas(privateAreas);
+    final double totalArea = publicArea + privateArea;
+
+    final double publicH = _floorToGrid(footprint.h * publicArea / totalArea);
+    final double privateH = _round(footprint.h - publicH);
+    if (publicH < _minBandHeightM ||
+        privateH < _minBandHeightM + corridorWidthM) {
+      return _Placement(
+        footprint: footprint,
+        requests: requests,
+        rooms: _partitionFor(footprint, areas),
+        hasCorridor: false,
+      );
+    }
+
+    final _Box privateBlock =
+        _Box(footprint.x, footprint.y, footprint.w, privateH);
+    final _Box publicBlock = _Box(
+      footprint.x,
+      footprint.y + privateH,
+      footprint.w,
+      publicH,
+    );
+
+    final double columnSpace = footprint.w - corridorWidthM;
+    if (columnSpace < _minBandHeightM * 2) {
+      return _Placement(
+        footprint: footprint,
+        requests: requests,
+        rooms: _partitionFor(footprint, areas),
+        hasCorridor: false,
+      );
+    }
+
+    // Deal the private rooms to the two columns, keeping the room counts and
+    // then the areas level: the brief lists bedrooms before bathrooms, so this
+    // spreads the small rooms instead of stacking them all on one side.
+    final List<int> west = <int>[];
+    final List<int> east = <int>[];
+    double westArea = 0;
+    double eastArea = 0;
+    for (int i = 0; i < privateAreas.length; i++) {
+      final bool westLighter = west.length < east.length ||
+          (west.length == east.length && westArea <= eastArea);
+      if (westLighter) {
+        west.add(i);
+        westArea += privateAreas[i];
+      } else {
+        east.add(i);
+        eastArea += privateAreas[i];
+      }
+    }
+
+    double westW = _floorToGrid(columnSpace * westArea / (westArea + eastArea));
+    westW = westW.clamp(_minBandHeightM, columnSpace - _minBandHeightM);
+    final double eastW = _round(columnSpace - westW);
+
+    final _Box westBox = _Box(privateBlock.x, privateBlock.y, westW, privateH);
+    final _Box corridorBox = _Box(
+      privateBlock.x + westW,
+      privateBlock.y,
+      corridorWidthM,
+      privateH,
+    );
+    final _Box eastBox = _Box(
+      corridorBox.right,
+      privateBlock.y,
+      eastW,
+      privateH,
+    );
+
+    final List<_Box> westBoxes = _stackColumn(
+      westBox,
+      west.map((int i) => privateAreas[i]).toList(growable: false),
+    );
+    final List<_Box> eastBoxes = _stackColumn(
+      eastBox,
+      east.map((int i) => privateAreas[i]).toList(growable: false),
+    );
+
+    final List<_Box?> privateBoxes =
+        List<_Box?>.filled(privateAreas.length, null);
+    for (int k = 0; k < west.length; k++) {
+      privateBoxes[west[k]] = westBoxes[k];
+    }
+    for (int k = 0; k < east.length; k++) {
+      privateBoxes[east[k]] = eastBoxes[k];
+    }
+
+    final List<_Box> publicBoxes = _partitionFor(publicBlock, publicAreas);
+    _bringLivingToCorridor(
+      publicBoxes,
+      requests.sublist(0, corridorIndex),
+      corridorBox,
+    );
+
+    final List<_Request> ordered = <_Request>[
+      ...requests.sublist(0, corridorIndex),
+      const _Request(
+        kind: RoomKind.corridor,
+        area: 0,
+        essential: true,
+      ),
+      ...requests.sublist(corridorIndex),
+    ];
+
+    return _Placement(
+      footprint: footprint,
+      requests: ordered,
+      rooms: <_Box>[
+        ...publicBoxes,
+        corridorBox,
+        ...privateBoxes.cast<_Box>(),
+      ],
+      hasCorridor: true,
+    );
+  }
+
+  /// Swaps the living room with whichever public room the corridor actually
+  /// reaches, so the front door leads into the living room and the passage
+  /// starts there. Both are public rooms of similar standing, so trading boxes
+  /// only changes their sizes.
+  static void _bringLivingToCorridor(
+    List<_Box> boxes,
+    List<_Request> requests,
+    _Box corridor,
+  ) {
+    int living = requests.indexWhere((_Request r) => r.kind == RoomKind.living);
+    if (living < 0) return;
+
+    int best = -1;
+    double bestOverlap = 0;
+    for (int i = 0; i < boxes.length; i++) {
+      final double overlap = math.min(boxes[i].right, corridor.right) -
+          math.max(boxes[i].x, corridor.x);
+      if (overlap > bestOverlap) {
+        bestOverlap = overlap;
+        best = i;
+      }
+    }
+    if (best < 0 || best == living || bestOverlap <= 0) return;
+
+    final _Box swap = boxes[living];
+    boxes[living] = boxes[best];
+    boxes[best] = swap;
+  }
+
+  /// Stacks rooms down a column, full width, so each one keeps a wall on the
+  /// corridor. Rooms are as deep as their area needs, but never thinner than a
+  /// usable depth: a 1.1 m bathroom is not a bathroom.
+  static List<_Box> _stackColumn(_Box column, List<double> areas) {
+    if (areas.isEmpty) return const <_Box>[];
+    if (areas.length == 1) {
+      return <_Box>[_Box(column.x, column.y, column.w, column.h)];
+    }
+
+    const double minDepth = _minRoomDepth;
+    final List<double> depths =
+        areas.map((double area) => area / column.w).toList();
+
+    // Water-fill: lift the thin rooms to the minimum depth and take what they
+    // need from the rooms that can spare it.
+    for (int pass = 0; pass < 4; pass++) {
+      double fixed = 0;
+      double flexible = 0;
+      int fixedCount = 0;
+      for (final double depth in depths) {
+        if (depth <= minDepth + 0.001) {
+          fixed += minDepth;
+          fixedCount++;
+        } else {
+          flexible += depth;
+        }
+      }
+      if (fixedCount == 0 || flexible <= 0) break;
+      final double room = column.h - fixed;
+      if (room <= 0) break;
+      for (int i = 0; i < depths.length; i++) {
+        depths[i] = depths[i] <= minDepth + 0.001
+            ? minDepth
+            : depths[i] * room / flexible;
+      }
+    }
+
+    final List<_Box> boxes = <_Box>[];
+    double top = column.y;
+    for (int i = 0; i < areas.length; i++) {
+      final bool last = i == areas.length - 1;
+      double bottom = column.bottom;
+      if (!last) {
+        final double lowest =
+            math.min(top + BuildingRules.minRoomSideM, column.bottom);
+        bottom = _roundToGrid(top + depths[i]).clamp(lowest, column.bottom);
+      }
+      boxes.add(_Box(column.x, top, column.w, _round(bottom - top)));
+      top = bottom;
+    }
+    return boxes;
   }
 
   static List<_Box> _partitionFor(_Box box, List<double> areas) {
+    if (areas.isEmpty) return const <_Box>[];
     final double total = _sumAreas(areas);
     final double scale = box.w * box.h / total;
     return _partition(
       box,
       areas.map((double area) => area * scale).toList(growable: false),
     );
+  }
+
+  /// Legal is not the same as liveable: a 1.5 m deep bedroom passes the rules
+  /// but is a corridor. The search prefers plans that clear this.
+  static bool _roomsComfortable(List<_Box> rooms) {
+    const double limit = BuildingRules.minRoomSideM * 1.2;
+    return rooms.every((_Box room) => room.w >= limit && room.h >= limit);
   }
 
   static bool _roomsFit(List<_Box> rooms) {
@@ -829,10 +1268,17 @@ class _Programme {
 
 @immutable
 class _Placement {
-  const _Placement({required this.footprint, required this.rooms});
+  const _Placement({
+    required this.footprint,
+    required this.requests,
+    required this.rooms,
+    required this.hasCorridor,
+  });
 
   final _Box footprint;
+  final List<_Request> requests;
   final List<_Box> rooms;
+  final bool hasCorridor;
 }
 
 @immutable
@@ -846,6 +1292,15 @@ class _Box {
 
   double get right => x + w;
   double get bottom => y + h;
+}
+
+@immutable
+class _SharedWall {
+  const _SharedWall(this.side, this.start, this.end);
+
+  final WallSide side;
+  final double start;
+  final double end;
 }
 
 @immutable

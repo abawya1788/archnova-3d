@@ -91,8 +91,9 @@ void main() {
     expect(find.text('Apply to plan'), findsOneWidget);
     expect(find.textContaining('Bedroom 1'), findsWidgets);
     expect(find.text('Standard'), findsOneWidget);
-    // 3 bed + 2 bath + kitchen + living.
-    expect(find.textContaining('7 rooms'), findsOneWidget);
+    // 3 bed + 2 bath + kitchen + living, plus the corridor that serves them.
+    expect(find.textContaining('8 rooms'), findsOneWidget);
+    expect(find.textContaining('Corridor'), findsWidgets);
   });
 
   testWidgets('accepting a proposal hands the plan to the caller',
