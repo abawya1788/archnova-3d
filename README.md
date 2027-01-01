@@ -207,6 +207,31 @@ To preview the web build locally:
 cd build/web && python3 -m http.server 12000
 ```
 
+## Deployment: GitHub Pages
+
+The demo runs at **https://abawya1788.github.io/archnova-3d/** (mock data, no
+credentials in the bundle).
+
+```bash
+./tool/deploy_gh_pages.sh              # build + commit + push gh-pages
+./tool/deploy_gh_pages.sh --no-push    # stage the commit only
+```
+
+Two things make or break that URL, and the script does both:
+
+- **`--base-href /archnova-3d/`** — the site is served from a sub-path, so a
+  default build asks for `/main.dart.js` at the domain root, every asset 404s
+  and the page stays blank.
+- **`404.html`** — GitHub Pages has no SPA rewrite. Any deep link
+  (`/archnova-3d/projects`) is answered with `404.html`, so that file must be a
+  byte-for-byte copy of `index.html` for the router to boot. `.nojekyll` keeps
+  Jekyll from touching the assets.
+
+Pages is configured with source = `gh-pages`, folder = `/`, and the previous
+deploy's `flutter_service_worker.js` can keep serving a stale shell: if a
+device shows a blank page after a deploy, hard-reload once (or clear site data)
+and it picks up the new build.
+
 ## Backend: Supabase (Sprint 2)
 
 ### 1. Environment variables
