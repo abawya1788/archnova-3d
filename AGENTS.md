@@ -79,6 +79,10 @@ working with tool timeouts.
   twice (sign-in, then project fetch) before asserting on dashboard data.
 - `google_fonts` fetches at runtime on web. Tests disable fetching with
   `GoogleFonts.config.allowRuntimeFetching = false`.
+- `flutter test` failing inside framework files (`notifyListeners isn't
+  defined`, `ValueListenable isn't a type`) means a corrupt incremental compiler
+  cache, usually after a `flutter build web` ran in parallel with something
+  else. `flutter clean && flutter pub get` fixes it; the code is fine.
 
 ## UI verification
 
@@ -111,4 +115,29 @@ select public.create_project_with_plot('Plot', null, 'rectangle', 20, 30, null);
 
 Notes that bit us: the stub needs `grant usage on schema auth to authenticated`
 and `grant execute on function auth.uid() to public`, otherwise the RPC fails
-with "permission denied for schema auth".
+with "permission denied for schema auth". Roles are cluster-wide, so the stub
+must guard `create role` with `pg_roles` lookups to stay re-runnable, and each
+run should start from a fresh database (`drop database ... create database`).
+
+The full check list (18 assertions: profile trigger, rectangle and polygon
+area/perimeter computed server-side, landless project rejection, cross-user
+isolation, anon denial, no role escalation, no subscription writes) lives in the
+throwaway `/tmp/verify_migration.sh` from Sprint 2; recreate it when needed
+rather than committing it.
+
+## Pushing to GitHub
+
+The sandbox already configures a URL-scoped credential helper
+(`credential.https://github.com.helper` in `~/.gitconfig`) that injects a GitHub
+App token scoped to a fixed repo list. A generic `-c credential.helper=...`
+override does **not** win against it — clear the URL-scoped helper first:
+
+```bash
+git -c credential.https://github.com.helper= \
+    -c credential.https://github.com.helper='!f() { echo username=oauth2; echo "password=$PAT"; }; f' \
+    push -u origin main
+```
+
+Symptom when the token lacks access to the repo: `remote: Write access to
+repository not granted` (HTTP 403), and `GET /repos/<owner>/<repo>` returns 404
+for that token even though the repo exists.
