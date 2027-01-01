@@ -1,10 +1,12 @@
 import '../../../../core/geometry/plot_geometry.dart';
+import '../../../design/domain/entities/floor_plan.dart';
 import '../../domain/entities/land_plot.dart';
 import '../../domain/entities/project.dart';
 
 /// Columns requested from PostgREST, including the mandatory 1:1 plot.
 const String projectSelectColumns =
     'id,name,location,status,rooms,palette_index,created_at,updated_at,'
+    'floor_plan,'
     'plots(id,shape_type,width_m,length_m,area_sqm,perimeter_m,polygon_points)';
 
 /// Maps a `projects` row (with the embedded `plots` row) onto the domain entity.
@@ -25,6 +27,7 @@ Project projectFromRow(Map<String, dynamic> row) {
     createdAt: _date(row['created_at']),
     status: ProjectStatus.fromDb(row['status'] as String?),
     paletteIndex: (row['palette_index'] as num?)?.toInt() ?? 0,
+    floorPlan: FloorPlan.fromJson(row['floor_plan']),
   );
 }
 

@@ -1,0 +1,441 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/routing/route_paths.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/page_container.dart';
+import '../../../projects/domain/entities/project.dart';
+import '../../../projects/domain/failures/project_failure.dart';
+import '../../../projects/presentation/providers/project_providers.dart';
+import '../../../shell/presentation/widgets/session_actions.dart';
+import '../../domain/entities/floor_plan.dart';
+import '../../domain/entities/room.dart';
+import '../controllers/floor_plan_controller.dart';
+import '../widgets/floor_plan_canvas.dart';
+import '../widgets/floor_plan_painter.dart' show roomKindColor;
+import '../widgets/rules_panel.dart';
+
+/// Sprint 3 room designer: rooms, walls, doors and windows drawn on top of the
+/// land boundary that was saved earlier.
+///
+/// The page never creates land; it refuses to open for projects whose boundary
+/// is missing, which keeps the "land first" rule from Sprint 2 intact.
+class FloorPlanPage extends ConsumerWidget {
+  const FloorPlanPage({super.key, required this.projectId});
+
+  final String projectId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<Project?> projectAsync =
+        ref.watch(projectByIdProvider(projectId));
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: BackButton(
+          onPressed: () => context.canPop()
+              ? context.pop()
+              : context.go(RoutePaths.projectDetail(projectId)),
+        ),
+        title: Text(projectAsync.value?.name ?? 'Room designer'),
+        actions: const <Widget>[SessionActions(), SizedBox(width: 20)],
+      ),
+      body: SafeArea(
+        top: false,
+        child: projectAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (Object error, StackTrace _) => _Centered(
+            icon: Icons.cloud_off_outlined,
+            title: 'Could not load this project',
+            message: error.toString(),
+          ),
+          data: (Project? project) {
+            if (project == null) {
+              return const _Centered(
+                icon: Icons.search_off_outlined,
+                title: 'Project not found',
+                message: 'It may have been deleted, or it belongs to another '
+                    'account.',
+              );
+            }
+            if (!project.land.isValid) {
+              return _Centered(
+                icon: Icons.lock_outline,
+                title: 'Land boundary required',
+                message: 'Rooms are only drawn on a saved boundary. Recreate '
+                    'the project with its land dimensions or polygon first.',
+                action: FilledButton.tonal(
+                  onPressed: () =>
+                      context.go(RoutePaths.projectDetail(project.id)),
+                  child: const Text('Back to project'),
+                ),
+              );
+            }
+            return FloorPlanWorkspace(
+              project: project,
+              onSave: (FloorPlan plan) async {
+                final Project updated = await ref
+                    .read(projectRepositoryProvider)
+                    .saveFloorPlan(
+                      projectId: project.id,
+                      rooms: plan.rooms,
+                    );
+                ref
+                    .read(projectsControllerProvider.notifier)
+                    .replaceProject(updated);
+                return updated;
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// The editor itself, free of providers so it can be driven directly in tests.
+///
+/// [onSave] receives the draft plan and returns the project as the backend
+/// stored it; the workspace then marks the draft clean.
+class FloorPlanWorkspace extends StatefulWidget {
+  const FloorPlanWorkspace({
+    super.key,
+    required this.project,
+    required this.onSave,
+  });
+
+  final Project project;
+  final Future<Project> Function(FloorPlan plan) onSave;
+
+  @override
+  State<FloorPlanWorkspace> createState() => _FloorPlanWorkspaceState();
+}
+
+class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
+  late final FloorPlanController _controller;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = FloorPlanController(
+      land: widget.project.land,
+      savedPlan: widget.project.floorPlan,
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+
+    try {
+      final Project updated = await widget.onSave(_controller.plan);
+
+      _controller.markSaved(updated.floorPlan);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Saved ${updated.rooms} rooms · '
+              '${Formatters.area(updated.floorPlan.builtArea)} built',
+            ),
+          ),
+        );
+      }
+    } on ProjectFailure catch (failure) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(failure.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (BuildContext context, Widget? _) => _buildWorkspace(context),
+    );
+  }
+
+  Widget _buildWorkspace(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool wide = MediaQuery.sizeOf(context).width >= 980;
+
+    final Widget canvas = AppCard(
+      hasShadow: true,
+      padding: const EdgeInsets.all(10),
+      child: SizedBox(
+        height: wide ? double.infinity : 360,
+        child: FloorPlanCanvas(
+          key: const ValueKey<String>('plan-canvas'),
+          controller: _controller,
+        ),
+      ),
+    );
+
+    final Widget panel = RulesPanel(
+      controller: _controller,
+      project: widget.project,
+      saving: _saving,
+      onSave: _save,
+      onReset: _controller.reset,
+    );
+
+    final Widget header = _PlanHeader(project: widget.project, controller: _controller);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: wide
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                header,
+                const SizedBox(height: 12),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          children: <Widget>[
+                            _PlanToolbar(controller: _controller),
+                            const SizedBox(height: 10),
+                            Expanded(child: canvas),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      SizedBox(
+                        width: 350,
+                        child: SingleChildScrollView(child: panel),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            )
+          : SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  header,
+                  const SizedBox(height: 12),
+                  _PlanToolbar(controller: _controller),
+                  const SizedBox(height: 10),
+                  canvas,
+                  const SizedBox(height: 12),
+                  panel,
+                  const SizedBox(height: 8),
+                  Text(
+                    'Wall thickness ${BuildingDefaults.wallThicknessM} m · '
+                    'areas are gross internal measurements',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+class _PlanHeader extends StatelessWidget {
+  const _PlanHeader({required this.project, required this.controller});
+
+  final Project project;
+  final FloorPlanController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('Room designer', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 2),
+              Text(
+                '${project.land.shapeLabel} · '
+                '${Formatters.area(project.land.areaSqm)} land · '
+                'drag to draw, tap to select',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Tooltip(
+          message: 'Delete selected room',
+          child: IconButton.outlined(
+            onPressed: controller.selectedRoom == null
+                ? null
+                : controller.deleteSelectedRoom,
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Tooltip(
+          message: 'Clear the whole plan',
+          child: IconButton.outlined(
+            onPressed: controller.plan.isEmpty ? null : controller.clearPlan,
+            icon: const Icon(Icons.layers_clear_outlined),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PlanToolbar extends StatelessWidget {
+  const _PlanToolbar({required this.controller});
+
+  final FloorPlanController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              for (final PlanTool tool in PlanTool.values)
+                ChoiceChip(
+                  key: ValueKey<String>('tool-${tool.name}'),
+                  label: Text(switch (tool) {
+                    PlanTool.room => 'Draw room',
+                    PlanTool.door => 'Door',
+                    PlanTool.window => 'Window',
+                  }),
+                  avatar: Icon(
+                    switch (tool) {
+                      PlanTool.room => Icons.crop_square,
+                      PlanTool.door => Icons.door_front_door_outlined,
+                      PlanTool.window => Icons.window_outlined,
+                    },
+                    size: 16,
+                  ),
+                  selected: controller.tool == tool,
+                  onSelected: (_) => controller.setTool(tool),
+                ),
+              const SizedBox(width: 8),
+              Text(
+                controller.tool == PlanTool.room
+                    ? 'Drag on the land to draw a room.'
+                    : 'Select a room, then pick a wall.',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                ),
+              ),
+            ],
+          ),
+          if (controller.tool == PlanTool.room) ...<Widget>[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final RoomKind kind in RoomKind.values)
+                  ChoiceChip(
+                    key: ValueKey<String>('kind-${kind.name}'),
+                    label: Text(kind.label),
+                    selected: controller.kind == kind,
+                    avatar: CircleAvatar(
+                      radius: 6,
+                      backgroundColor: roomKindColor(kind),
+                    ),
+                    onSelected: (_) => controller.setKind(kind),
+                  ),
+              ],
+            ),
+          ] else ...<Widget>[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final WallSide side in WallSide.values)
+                  ActionChip(
+                    key: ValueKey<String>('wall-${side.name}'),
+                    label: Text(side.label),
+                    avatar: Icon(
+                      switch (side) {
+                        WallSide.north => Icons.arrow_upward,
+                        WallSide.east => Icons.arrow_forward,
+                        WallSide.south => Icons.arrow_downward,
+                        WallSide.west => Icons.arrow_back,
+                      },
+                      size: 16,
+                    ),
+                    onPressed: controller.selectedRoom == null
+                        ? null
+                        : () => controller.addOpening(side),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Centered extends StatelessWidget {
+  const _Centered({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return PageContainer(
+      maxWidth: 720,
+      child: Center(
+        child: AppCard(
+          hasShadow: true,
+          child: EmptyState(
+            icon: icon,
+            title: title,
+            message: message,
+            action: action ??
+                FilledButton.tonal(
+                  onPressed: () => context.go(RoutePaths.projects),
+                  child: const Text('Back to projects'),
+                ),
+          ),
+        ),
+      ),
+    );
+  }
+}

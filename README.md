@@ -12,7 +12,7 @@ on web, Android, iOS and desktop from a single codebase.
 
 ![Splash and login](docs/screenshots/12-login-live-backend.png)
 
-## Sprint 1 and 2 scope
+## Sprint 1 to 3 scope
 
 | Area | What is implemented |
 | --- | --- |
@@ -24,15 +24,24 @@ on web, Android, iOS and desktop from a single codebase.
 | Subscription | Monthly/yearly toggle, three plan tiers, upgrade placeholders |
 | Admin | Total users, total projects, paid subscribers, MRR, weekly chart, newest accounts (mock) |
 | Shell | Sidebar on desktop/tablet, bottom navigation on phones, role-aware admin entry |
-| Backend | Supabase schema + RLS + transactional `create_project_with_plot` RPC |
+| Room designer | **2D floor plan on the saved boundary**: drag rooms, door/window per wall, live building-rule panel, save to Supabase |
+| Backend | Supabase schema + RLS + transactional `create_project_with_plot` and `save_floor_plan` RPCs |
 
 | Land editor (dimensions) | Land editor (drawn polygon) |
 | --- | --- |
 | ![Dimensions](docs/screenshots/08-land-dimensions.png) | ![Polygon](docs/screenshots/09-land-polygon.png) |
 
+| Room designer (rules passing) | Room designer on a phone |
+| --- | --- |
+| ![Room designer](docs/screenshots/15-room-designer-plan.png) | ![Mobile room designer](docs/screenshots/16-room-designer-mobile.png) |
+
 | Project detail | Live backend login |
 | --- | --- |
 | ![Project detail](docs/screenshots/10-project-detail.png) | ![Auth error](docs/screenshots/13-login-live-auth-error.png) |
+
+| Empty room designer | |
+| --- | --- |
+| ![Empty room designer](docs/screenshots/14-room-designer-empty.png) | |
 
 | Dashboard | Admin (light) |
 | --- | --- |
@@ -193,8 +202,17 @@ The migration creates four tables, the triggers that keep them consistent, the
 transactional create RPC and every Row Level Security policy.
 
 **Dashboard route (no secrets needed):** open your project → **SQL Editor** →
-paste [`supabase/migrations/20261224120000_sprint2_land_core.sql`](supabase/migrations/20261224120000_sprint2_land_core.sql) →
-**Run**.
+paste, in order:
+
+1. [`supabase/migrations/20261224120000_sprint2_land_core.sql`](supabase/migrations/20261224120000_sprint2_land_core.sql)
+   — users, projects, plots, subscriptions, RLS, `create_project_with_plot`.
+2. [`supabase/migrations/20261224_sprint3_floor_plan.sql`](supabase/migrations/20261224_sprint3_floor_plan.sql)
+   — `projects.floor_plan`, its array constraint and the `save_floor_plan` RPC.
+
+Then run `notify pgrst, 'reload schema';` (or Project settings → API → *Reload
+schema cache*). Without that reload PostgREST keeps answering `PGRST205 /
+PGRST202` (“table/function not found in the schema cache”) even though the
+objects exist.
 
 **CLI route:** export `SUPABASE_DB_URL` (connection string with the database
 password) and run `npx supabase db push`.
@@ -213,6 +231,8 @@ migration…"* instead of a crash.
 | Nobody can self-promote to admin | column-level grants on `public.users` (no grant on `role`) |
 | Subscription rows are read-only for users | select-only grant; writes belong to a service-role backend |
 | Every new auth user gets a profile row | `handle_new_user` trigger on `auth.users` |
+| A floor plan can only be written by its owner, and the room counter cannot drift | `save_floor_plan` RPC: `owner_id = auth.uid()` filter, JSON array checks, `rooms = jsonb_array_length(...)` |
+| A malformed plan can never be stored | payload validation (ids, names, numeric positive geometry) + `projects_floor_plan_is_array` check constraint |
 
 ### 4. How the client talks to it
 
@@ -220,6 +240,7 @@ migration…"* instead of a crash.
 | --- | --- | --- |
 | Auth | `MockAuthRepository` | `SupabaseAuthRepository` — persisted session, `onAuthStateChange` keeps the router in sync |
 | Projects | `MockProjectRepository` | `SupabaseProjectRepository` — `select` with embedded `plots`, creation through the RPC |
+| Floor plan | in-memory update on save | `save_floor_plan` RPC, then a reload of the row |
 
 ## Land boundary editor
 
@@ -232,7 +253,30 @@ A project is created together with its boundary; there is deliberately no
   0.5 m, the canvas spans 40 × 40 m with an adaptive metre grid, and the area
   uses the shoelace formula (`lib/core/geometry/plot_geometry.dart`).
 - The **Save land & create project** action stays disabled until the boundary is
-  valid, so the room designer (Sprint 3) can only ever open on real land.
+  valid, so the room designer can only ever open on real land.
+
+## Room designer (Sprint 3)
+
+`/projects/:id/design` — rooms, walls, doors and windows drawn on top of the
+stored boundary.
+
+- **Draw** — drag on the land to create an axis-aligned room; coordinates snap
+  to 0.25 m, the room is named after its kind (`Living 1`, `Bedroom 2`, …) and
+  selected immediately. Tap a room to select it, tap empty land to deselect.
+- **Openings** — pick the *Door* or *Window* tool, then a wall (North / East /
+  South / West). Doors are 0.9 m, windows 1.4 m with a 1.0 m sill, both centred
+  on the wall and clamped to the wall length.
+- **Rules** (`lib/features/design/domain/building_rules.dart`, pure Dart)
+  — boxed inside the boundary, 0.5 m setback, minimum 4 m² and 1.5 m per side,
+  no overlapping rooms, door 0.7–2.4 m, window 0.4–4.0 m, openings must fit the
+  wall and must not overlap, one door per room (warning), 60 % coverage and 12
+  rooms (warnings). Errors block saving, warnings do not; offending rooms are
+  outlined in red and every message names the room, so nothing is a mystery.
+- **Save** — `FloorPlanWorkspace` → repository → `save_floor_plan` RPC, then the
+  project list is patched in place so the detail page shows the new room count
+  and built area without a refetch.
+- **Geometry helpers** live in `lib/core/geometry/plot_geometry.dart`:
+  ray-casting point-in-polygon, distance to polygon boundary, grid snapping.
 
 ## Demo accounts (mock builds only)
 
@@ -268,7 +312,7 @@ sign in. Sessions persist across reloads.
 
 ```bash
 flutter analyze     # zero issues expected
-flutter test        # 27 tests: geometry, mapping, editor gestures, app flows
+flutter test        # 53 tests: geometry, mapping, land + room editors, rules
 ```
 
 Coverage highlights:
@@ -279,21 +323,32 @@ Coverage highlights:
   plots as list *and* object), legacy rows without a plot, RPC payloads.
 - `test/land_editor_test.dart` — dragging on the grid produces a valid polygon,
   tap/undo/clear, and the create button stays locked until the land is valid.
+- `test/floor_plan_rules_test.dart` — every building rule: outside the boundary,
+  setback, minimum size, overlap, door/window envelopes, openings off the wall or
+  overlapping, coverage warnings, polygon land with a notch, JSON round-trip.
+- `test/floor_plan_editor_test.dart` — controller (snapping, door/window
+  insertion, delete/clear, dirty tracking), canvas drag and tap gestures, the
+  rules panel disabling/enabling save, and the workspace saving end to end.
 - `test/widget_test.dart` — launch → splash → login, sign in → dashboard, phone
   layout overflow guard.
 
-The migration was additionally verified against a real PostgreSQL instance:
-rectangle 20 × 30 → 600 m² / 100 m, polygon square → 100 m² / 40 m, inserts
-without a plot rejected, cross-user reads return 0 rows, `update users set
-role='admin'` denied, subscription writes denied.
+Both migrations were additionally verified against a real PostgreSQL instance:
+
+- Sprint 2 — rectangle 20 × 30 → 600 m² / 100 m, polygon square → 100 m² / 40 m,
+  inserts without a plot rejected, cross-user reads return 0 rows,
+  `update users set role='admin'` denied, subscription writes denied.
+- Sprint 3 — `save_floor_plan` stores two rooms and syncs `projects.rooms`,
+  a non-array payload and a negative room size are rejected, another account
+  cannot write the plan, `anon` has no execute grant, and re-running the
+  migration is a no-op.
 
 ## Roadmap
 
-1. **Sprint 3 — design tools:** 2D room editor (walls, doors, windows),
-   structural rule validation, layout of entrance/garden, 3D preview.
-2. **Sprint 4 — business layer:** subscription + billing (Stripe), real admin
+1. **Sprint 4 — 3D + layout:** extrude the saved plan into a 3D view, site
+   layout (entrance, garden, driveway), room dragging/resizing after creation.
+2. **Sprint 5 — business layer:** subscription + billing (Stripe), real admin
    aggregates from a service-role view, Google OAuth, password reset.
-3. **Sprint 5 — scale:** AI layout assistant, team workspaces, exports,
+3. **Sprint 6 — scale:** AI layout assistant, team workspaces, exports,
    performance pass on large plots.
 
 ## Project conventions

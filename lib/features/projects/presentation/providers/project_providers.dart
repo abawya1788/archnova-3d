@@ -43,6 +43,21 @@ class ProjectsController extends AsyncNotifier<List<Project>> {
     return project;
   }
 
+  /// Applies a project returned by the backend without a full refetch, so the
+  /// detail page and dashboard stay in sync right after a save.
+  void replaceProject(Project project) {
+    final List<Project> current = state.value ?? const <Project>[];
+    final int index =
+        current.indexWhere((Project item) => item.id == project.id);
+    if (index < 0) {
+      state = AsyncData(<Project>[project, ...current]);
+      return;
+    }
+    final List<Project> next = <Project>[...current];
+    next[index] = project;
+    state = AsyncData(next);
+  }
+
   Future<void> refresh() async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(

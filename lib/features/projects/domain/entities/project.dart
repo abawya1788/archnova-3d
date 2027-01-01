@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart' show immutable;
 
+import '../../../design/domain/entities/floor_plan.dart';
 import 'land_plot.dart';
 
 /// Stage of a land-planning project.
@@ -38,6 +39,7 @@ class Project {
     required this.status,
     this.createdAt,
     this.paletteIndex = 0,
+    this.floorPlan = FloorPlan.empty,
   });
 
   final String id;
@@ -49,6 +51,9 @@ class Project {
   final DateTime? createdAt;
   final ProjectStatus status;
   final int paletteIndex;
+
+  /// Rooms drawn in the Sprint 3 designer, stored as `projects.floor_plan`.
+  final FloorPlan floorPlan;
 
   double get areaSquareMeters => land.areaSqm;
 
@@ -65,6 +70,7 @@ class Project {
     DateTime? updatedAt,
     ProjectStatus? status,
     int? paletteIndex,
+    FloorPlan? floorPlan,
   }) {
     return Project(
       id: id,
@@ -76,6 +82,7 @@ class Project {
       createdAt: createdAt,
       status: status ?? this.status,
       paletteIndex: paletteIndex ?? this.paletteIndex,
+      floorPlan: floorPlan ?? this.floorPlan,
     );
   }
 }

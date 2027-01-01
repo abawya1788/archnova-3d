@@ -1,5 +1,7 @@
 import '../../../../core/config/app_config.dart';
 import '../../../../core/geometry/plot_geometry.dart';
+import '../../../design/domain/entities/floor_plan.dart';
+import '../../../design/domain/entities/room.dart';
 import '../../domain/entities/land_plot.dart';
 import '../../domain/entities/project.dart';
 import '../../domain/repositories/project_repository.dart';
@@ -52,6 +54,28 @@ class MockProjectRepository implements ProjectRepository {
 
     _projects.add(project);
     return project;
+  }
+
+  @override
+  Future<Project> saveFloorPlan({
+    required String projectId,
+    required List<Room> rooms,
+  }) async {
+    await Future<void>.delayed(AppConfig.mockLatency);
+
+    final int index =
+        _projects.indexWhere((Project project) => project.id == projectId);
+    if (index < 0) {
+      throw StateError('Project $projectId not found in the mock store.');
+    }
+
+    final Project updated = _projects[index].copyWith(
+      rooms: rooms.length,
+      floorPlan: FloorPlan(rooms: List<Room>.unmodifiable(rooms)),
+      updatedAt: DateTime.now(),
+    );
+    _projects[index] = updated;
+    return updated;
   }
 
   static List<Project> _seedProjects() {

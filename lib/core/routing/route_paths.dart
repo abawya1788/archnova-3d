@@ -12,6 +12,10 @@ class RoutePaths {
   static const String projectDetailPattern = '/projects/:id';
   static String projectDetail(String id) => '/projects/$id';
 
+  /// Room designer for one project (child of the detail route).
+  static const String projectDesignSegment = 'design';
+  static String projectDesign(String id) => '/projects/$id/design';
+
   static const String subscription = '/subscription';
   static const String admin = '/admin';
 }

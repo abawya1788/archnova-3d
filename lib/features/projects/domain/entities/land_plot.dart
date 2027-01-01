@@ -99,6 +99,22 @@ class LandPlot {
 
   bool get isPolygon => shapeType == PlotShapeType.polygon;
 
+  /// Boundary corners in metres, in drawing order, with the origin at the
+  /// plot's own top-left. Rectangles are expanded from their dimensions so the
+  /// room editor and the rules engine see one representation.
+  List<PlotPoint> get corners {
+    if (isPolygon && points.length >= 3) return points;
+    final double width = widthMeters ?? 0;
+    final double length = lengthMeters ?? 0;
+    if (width <= 0 || length <= 0) return const <PlotPoint>[];
+    return <PlotPoint>[
+      const PlotPoint(x: 0, y: 0),
+      PlotPoint(x: width, y: 0),
+      PlotPoint(x: width, y: length),
+      PlotPoint(x: 0, y: length),
+    ];
+  }
+
   bool get isValid {
     if (areaSqm <= 0) return false;
     if (isPolygon) return points.length >= 3;

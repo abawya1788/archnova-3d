@@ -53,6 +53,25 @@ working with tool timeouts.
 - Geometry helpers are pure Dart in `lib/core/geometry/plot_geometry.dart`
   (shoelace area, closed perimeter, snapping) and are unit tested.
 
+## Design feature (Sprint 3)
+
+- `features/design/domain` is pure Dart: `Room` (axis-aligned rect + openings),
+  `RoomOpening` (door/window on a `WallSide` with offset/width), `FloorPlan`
+  (list of rooms, JSON round-trip) and `BuildingRules.validate()`.
+- Errors block saving, warnings do not. Any new rule belongs in
+  `BuildingRules` with a stable `code`, a message naming the room, and a test in
+  `test/floor_plan_rules_test.dart`.
+- Plan coordinates are plot metres with the origin at the land's top-left and y
+  growing downwards, so `WallSide.north` is the smallest y.
+- `FloorPlanWorkspace` (page file) is provider-free on purpose: it owns the
+  `FloorPlanController` and calls `onSave(plan)`; the page injects the
+  repository. Widget tests drive the workspace directly, no `ProviderScope`.
+- The whole workspace rebuilds through `AnimatedBuilder(animation: controller)`.
+  The canvas listening alone is not enough: the metrics/rules panel silently
+  goes stale (this bit us once).
+- Plans persist as `projects.floor_plan` (jsonb array) through the
+  `save_floor_plan` RPC, which also syncs the derived `projects.rooms` counter.
+
 ## Architecture rules
 
 - `lib/core` = framework wiring (theme, routing, config, geometry, utils).
@@ -98,7 +117,23 @@ await page.evaluate("document.querySelector('flt-semantics-placeholder')?.click(
 
 Then `page.inner_text("body")` returns the whole tree. Text nodes intercept
 pointer events, so click with `page.mouse.click(*bbox_centre)` (or
-`force=True`); `ChoiceChip`s surface as `role="checkbox"` with an `aria-label`.
+`force=True`); `ChoiceChip`s surface as `role="checkbox"` with an `aria-label`
+only (no text node), so resolve them with `[aria-label="..."]` when
+`get_by_text` finds nothing.
+
+Drags never reach the canvas while semantics is on: the semantics DOM overlays
+it (`elementFromPoint` returns `FLT-SEMANTICS`). Remove the host before dragging
+and interact by coordinates afterwards; semantics cannot be re-enabled without
+a reload, so measure every chip/tap position first:
+
+```python
+boxes = {label: await bbox(label) for label in ["Door", "Window", "Bedroom"]}
+await page.evaluate("document.querySelector('flt-semantics-host')?.remove()")
+# now page.mouse drag/tap reaches the glass pane (elementFromPoint = FLUTTER-VIEW)
+```
+
+Wall chips (`North/East/South/West`) only exist while a non-draw tool is active,
+so their coordinates have to be derived from the kind-chip row or the screenshot.
 
 ## Local database verification
 

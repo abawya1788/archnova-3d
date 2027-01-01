@@ -82,7 +82,7 @@ class AuthBrandPanel extends StatelessWidget {
                     border: Border.all(color: Colors.white24),
                   ),
                   child: Text(
-                    'Sprint 2 · land boundary + real accounts',
+                    'Sprint 3 · rooms, walls, doors and windows',
                     style: textTheme.labelMedium?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,

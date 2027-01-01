@@ -70,15 +70,15 @@ class _ProjectDetailBody extends StatelessWidget {
   final Project project;
 
   void _openRoomDesigner(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          project.canDesignRooms
-              ? 'Land is saved — the room editor arrives in Sprint 3.'
-              : 'Save the land boundary first to unlock room design.',
+    if (!project.canDesignRooms) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Save the land boundary first to unlock room design.'),
         ),
-      ),
-    );
+      );
+      return;
+    }
+    context.push(RoutePaths.projectDesign(project.id));
   }
 
   @override
@@ -212,7 +212,10 @@ class _ProjectDetailBody extends StatelessWidget {
                       ),
                       label: Text(
                         project.canDesignRooms
-                            ? 'Open room designer'
+                            ? (project.floorPlan.isEmpty
+                                ? 'Start room design'
+                                : 'Open room designer · '
+                                    '${project.floorPlan.count} rooms')
                             : 'Save the land boundary first',
                       ),
                       style: FilledButton.styleFrom(
@@ -236,7 +239,9 @@ class _ProjectDetailBody extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              '${project.rooms} rooms planned · data source: '
+              '${project.floorPlan.isEmpty ? project.rooms : project.floorPlan.count} '
+              'rooms planned · ${Formatters.area(project.floorPlan.builtArea)} '
+              'built · data source: '
               '${AppConfig.useMockData ? 'mock repository' : 'Supabase'}',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.45),

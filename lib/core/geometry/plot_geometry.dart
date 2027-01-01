@@ -132,3 +132,55 @@ List<PlotPoint> normalizePolygon(
 /// Rounds a coordinate to the editor's snap grid (0.5 m by default).
 double snapToGrid(double value, {double step = 0.5}) =>
     (value / step).roundToDouble() * step;
+
+/// Shortest distance from [point] to the segment a-b.
+double distanceToSegment(PlotPoint point, PlotPoint a, PlotPoint b) {
+  final double dx = b.x - a.x;
+  final double dy = b.y - a.y;
+  final double lengthSquared = dx * dx + dy * dy;
+
+  if (lengthSquared == 0) return point.distanceTo(a);
+
+  double t = ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared;
+  t = t.clamp(0.0, 1.0);
+
+  return math.sqrt(
+    math.pow(point.x - (a.x + t * dx), 2) +
+        math.pow(point.y - (a.y + t * dy), 2),
+  );
+}
+
+/// Distance from [point] to the nearest polygon edge (0 when on the boundary).
+double distanceToPolygonBoundary(List<PlotPoint> polygon, PlotPoint point) {
+  if (polygon.length < 2) return double.infinity;
+
+  double best = double.infinity;
+  for (int i = 0; i < polygon.length; i++) {
+    final PlotPoint a = polygon[i];
+    final PlotPoint b = polygon[(i + 1) % polygon.length];
+    final double distance = distanceToSegment(point, a, b);
+    if (distance < best) best = distance;
+  }
+  return best;
+}
+
+/// Ray-casting containment test in plot metres. Points exactly on the boundary
+/// count as inside, which is what the room rules expect.
+bool polygonContainsPoint(List<PlotPoint> polygon, PlotPoint point) {
+  if (polygon.length < 3) return false;
+  if (distanceToPolygonBoundary(polygon, point) <= 1e-9) return true;
+
+  bool inside = false;
+  for (int i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    final PlotPoint current = polygon[i];
+    final PlotPoint previous = polygon[j];
+
+    final bool straddles = (current.y > point.y) != (previous.y > point.y);
+    if (!straddles) continue;
+
+    final double t = (point.y - current.y) / (previous.y - current.y);
+    final double intersectionX = current.x + t * (previous.x - current.x);
+    if (point.x < intersectionX) inside = !inside;
+  }
+  return inside;
+}

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../design/domain/entities/room.dart';
 import '../../domain/entities/land_plot.dart';
 import '../../domain/entities/project.dart';
 import '../../domain/failures/project_failure.dart';
@@ -86,6 +87,34 @@ class SupabaseProjectRepository implements ProjectRepository {
     } on PostgrestException catch (error) {
       debugPrint(
           '[ArchNova] createProject failed: ${error.code} ${error.message}');
+      throw ProjectFailure.fromCode(error.code, error.message);
+    }
+  }
+
+  @override
+  Future<Project> saveFloorPlan({
+    required String projectId,
+    required List<Room> rooms,
+  }) async {
+    _requireUserId();
+
+    try {
+      await _client.rpc(
+        'save_floor_plan',
+        params: <String, dynamic>{
+          'p_project_id': projectId,
+          'p_rooms': rooms.map((Room room) => room.toJson()).toList(),
+        },
+      );
+
+      final Project? project = await fetchProject(projectId);
+      if (project == null) {
+        throw const ProjectFailure('The saved plan could not be reloaded.');
+      }
+      return project;
+    } on PostgrestException catch (error) {
+      debugPrint(
+          '[ArchNova] saveFloorPlan failed: ${error.code} ${error.message}');
       throw ProjectFailure.fromCode(error.code, error.message);
     }
   }
