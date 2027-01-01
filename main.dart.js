@@ -61209,7 +61209,7 @@ r=m==null?s:m.ip(r,B.b1)
 return A.c1(s,A.aV(A.b([n,B.cs,A.bK(A.Z(this.c,s,s,s,r,s,s),1)],t.p),B.X,s,B.F,B.L,0),B.V,s,s,new A.bv(q,s,o,p,s,s,B.al),s,s,s,B.mm,s,s,s)}}
 A.a6L.prototype={
 J(a){var s=null,r=A.u(a),q=r.ax.k3.M(0.62),p=B.at.M(0.06),o=A.bn(14),n=A.jE(B.at.M(0.18)),m=r.ok,l=m.at,k=t.p
-l=A.aV(A.b([B.a4Y,B.cT,A.Z("Sprint 1 demo access",s,s,s,l==null?s:l.ip(B.at,B.bn),s,s)],k),B.X,s,B.F,B.L,0)
+l=A.aV(A.b([B.a4Y,B.cT,A.Z("Demo access",s,s,s,l==null?s:l.ip(B.at,B.bn),s,s)],k),B.X,s,B.F,B.L,0)
 m=m.Q
 return A.c1(s,A.aZ(A.b([l,B.dZ,A.Z('Any email works with a 6+ character password. Use an address starting with "admin" to unlock the admin dashboard.',s,s,s,m==null?s:m.jO(q,1.4),s,s),A.kd(B.c9,A.b([A.yO(B.a4X,B.bc_,this.c),A.yO(B.a5_,B.bc0,this.d)],k),B.e2,0,4)],k),B.a_,B.F,B.L),B.V,s,s,new A.bv(p,s,n,o,s,s,B.al),s,s,s,B.a1N,s,s,1/0)}}
 A.aZy.prototype={
