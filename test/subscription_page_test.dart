@@ -39,8 +39,10 @@ void main() {
     expect(find.text('Explorer'), findsOneWidget);
     expect(find.text('Architect'), findsOneWidget);
     expect(find.text('Studio'), findsOneWidget);
-    expect(find.text('Current plan'), findsNothing);
+    // The free user is on Explorer: that card is current, no portal yet.
+    expect(find.text('Current plan'), findsOneWidget);
     expect(find.text('Manage billing'), findsNothing);
+    expect(find.text('Choose Explorer'), findsNothing);
   });
 
   testWidgets('upgrading swaps the banner and marks the plan current',
@@ -58,5 +60,7 @@ void main() {
     expect(find.text('Current plan'), findsOneWidget);
     expect(find.text('Manage billing'), findsOneWidget);
     expect(find.textContaining('Architect ·'), findsOneWidget);
+    // Explorer now offers the way back down.
+    expect(find.text('Choose Explorer'), findsOneWidget);
   });
 }

@@ -147,7 +147,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
                         plan: plan,
                         cycle: cycle,
                         onSelect: onSelect,
-                        isCurrent: plan.id == current.id && !subscription.isFree,
+                        isCurrent: plan.id == current.id,
                         isBusy: billing.isBusy &&
                             billing.pendingPlan?.id == plan.id,
                       ),
