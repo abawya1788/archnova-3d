@@ -1,6 +1,7 @@
 import 'package:archnova_3d/features/design/domain/entities/floor_plan.dart';
 import 'package:archnova_3d/features/design/domain/entities/room.dart';
 import 'package:archnova_3d/features/design/domain/entities/site_zone.dart';
+import 'package:archnova_3d/features/export/data/plan_export_service.dart';
 import 'package:archnova_3d/features/export/domain/plan_dxf_writer.dart';
 import 'package:archnova_3d/features/projects/domain/entities/land_plot.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -319,6 +320,29 @@ void main() {
       expect(dxf.onLayer('DOORS'), isEmpty);
       // The land boundary is still there to draw on.
       expect(dxf.vertices('SITE').length, 4);
+    });
+  });
+
+  group('download name', () {
+    test('keeps Latin letters and digits', () {
+      expect(
+        planFileName('Villa Rosa 2', extension: 'dxf'),
+        'archnova-villa-rosa-2.dxf',
+      );
+    });
+
+    test('keeps an Arabic project name', () {
+      expect(
+        planFileName('فيلا روزا', extension: 'pdf'),
+        'archnova-فيلا-روزا.pdf',
+      );
+    });
+
+    test('falls back when nothing usable is left', () {
+      expect(
+        planFileName('   ///   ', extension: 'dxf'),
+        'archnova-plan.dxf',
+      );
     });
   });
 }

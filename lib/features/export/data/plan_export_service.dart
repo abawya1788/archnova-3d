@@ -29,6 +29,18 @@ abstract interface class PlanExportService {
   });
 }
 
+/// Filesystem-safe download name: letters and digits of any script survive, so
+/// an Arabic project keeps its name in the file.
+String planFileName(String projectName, {required String extension}) {
+  final String cleaned = projectName
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  final String base = cleaned.isEmpty ? 'archnova-plan' : 'archnova-$cleaned';
+  return '$base.$extension';
+}
+
 class PrintingPlanExportService implements PlanExportService {
   const PrintingPlanExportService();
 
@@ -48,7 +60,7 @@ class PrintingPlanExportService implements PlanExportService {
 
     await Printing.sharePdf(
       bytes: bytes,
-      filename: '${_slug(projectName)}.pdf',
+      filename: planFileName(projectName, extension: 'pdf'),
     );
   }
 
@@ -70,17 +82,7 @@ class PrintingPlanExportService implements PlanExportService {
     // MIME type is PDF-ish, but the extension is what a CAD app looks at.
     await Printing.sharePdf(
       bytes: Uint8List.fromList(utf8.encode(drawing)),
-      filename: '${_slug(projectName)}.dxf',
+      filename: planFileName(projectName, extension: 'dxf'),
     );
-  }
-
-  /// Filesystem-safe name for the download.
-  static String _slug(String value) {
-    final String cleaned = value
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'^-+|-+$'), '');
-    return cleaned.isEmpty ? 'archnova-plan' : 'archnova-$cleaned';
   }
 }
