@@ -5,15 +5,16 @@ Cross-platform land-planning and architectural design app built with Flutter.
 ArchNova 3D walks a user from **land boundary → layout → room design → 3D preview**,
 on web, Android, iOS and desktop from a single codebase.
 
-> **Status: Sprint 7 — secure AI, corridors and PDF export.**
-> The language model now runs behind a Supabase Edge Function, so the OpenAI key
-> never reaches the device; generated plans route their doors through a corridor
-> spine; and any draft plan can be exported as an A4 PDF sheet. Builds without
-> Supabase credentials keep using the bundled engine, offline.
+> **Status: Sprint 8 — CAD export and Arabic plans.**
+> Any draft plan now leaves the app two ways: an A4 PDF sheet and an AutoCAD
+> R12 DXF drawing with `WALLS`, `DOORS`, `WINDOWS`, `ROOMS` and `SITE` layers in
+> metres. Exported sheets carry their Arabic names too — Noto Naskh Arabic is
+> embedded and the text is shaped and reordered before it is drawn. Builds
+> without Supabase credentials keep using the bundled engine, offline.
 
 ![AI layout assistant proposal](docs/screenshots/27-ai-assistant-proposal.png)
 
-## Sprint 1 to 7 scope
+## Sprint 1 to 8 scope
 
 | Area | What is implemented |
 | --- | --- |
@@ -33,6 +34,8 @@ on web, Android, iOS and desktop from a single codebase.
 | Billing | `subscriptions` + `billing_events` tables, three Stripe Edge Functions (checkout, portal, webhook), webhook as the only plan writer |
 | **AI layout** (Sprint 6) | Natural-language brief (Arabic/English) → rooms, doors, windows and outdoor zones inside the saved boundary; accept or edit in the designer |
 | **Cost estimate** (Sprint 6) | Itemised budget (structure, finishes, doors, windows, outdoor works, contingency) with Economy / Standard / Premium rates, repriced instantly |
+| **DXF export** (Sprint 8) | AutoCAD R12 ASCII drawing in metres with `WALLS`, `DOORS`, `WINDOWS`, `ROOMS` and `SITE` layers: wall faces broken at openings, door leaf + swing arc, window glass lines, room and plot labels |
+| **Arabic plans** (Sprint 8) | Arabic project, owner and room names print properly: Noto Naskh Arabic is embedded in the PDF, letters are joined into their positional forms and the line is reordered for right-to-left reading |
 
 | Land editor (dimensions) | Land editor (drawn polygon) |
 | --- | --- |
@@ -545,9 +548,69 @@ landscape sheet (`lib/features/export/`):
   web (download), mobile (share) and desktop (save dialog).
 
 Notes: the sheet is fitted to the page and labelled *indicative drawing, not for
-construction*. Labels use the PDF core font, which is Latin-1 only — an Arabic
-project name falls back to *Floor plan* rather than printing empty boxes;
-embedding a shaped Arabic font is a tracked follow-up.
+construction*.
+
+### Arabic text in the PDF (Sprint 8)
+
+![Arabic plan PDF](docs/screenshots/32-arabic-plan-pdf.png)
+
+*Exported sheet with Arabic names: "فيلا روزا" as the title,
+"غرفة النوم الرئيسية" and "المطبخ" inside the rooms, "سارة العبيدي" as the
+owner. Rendered straight from the PDF the app produced.*
+
+`package:pdf` draws one glyph per code point — it has no HarfBuzz, so Arabic
+would come out as disconnected letters in the wrong order. `lib/features/export/
+domain/arabic_shaper.dart` fixes that in two pure-Dart steps:
+
+1. **join** — each letter becomes the positional form the font ships in the
+   Arabic Presentation Forms-B block (initial / medial / final / isolated), and
+   lam + alef collapse into their ligature;
+2. **reorder** — the shaped line is flipped into left-to-right drawing order,
+   keeping Latin words and numbers in their own reading order.
+
+`assets/fonts/NotoNaskhArabic-Regular.ttf` (OFL, 200 kB, static instance of the
+variable Noto Naskh) is embedded only when a label actually contains Arabic, so
+Latin-only sheets stay small. Without the asset, names fall back to English
+labels — a plan still prints, it just says *Floor plan* instead of the Arabic
+name. The shaping tables are covered by reference vectors from `arabic_reshaper`
++ `python-bidi`, and `test/plan_pdf_test.dart` asserts the font is really
+embedded (`/FontFile2`).
+
+## DXF export (Sprint 8)
+
+![DXF drawing rendered from an exported file](docs/screenshots/33-dxf-cad-preview.png)
+
+*`docs/samples/villa-rosa.dxf` as a CAD renderer draws it: the notched boundary
+on `SITE` with its area, walls as double lines broken at every opening, door
+leaves with their 90° swing arcs, windows as glass lines across the gap, and
+room labels with areas.*
+
+![Export buttons in the room designer](docs/screenshots/31-dxf-export.png)
+
+*The room designer header: the PDF button, and beside it the new DXF button.*
+
+The **DXF button** next to *Export PDF* writes an AutoCAD **R12 (AC1009) ASCII**
+drawing (`lib/features/export/domain/plan_dxf_writer.dart`):
+
+| Layer | Contents |
+| --- | --- |
+| `SITE` | land boundary as a closed POLYLINE, outdoor zones, plot area label |
+| `WALLS` | both faces of every wall, at the real `wallThicknessM`, broken exactly where a door or window cuts them |
+| `DOORS` | leaf line at the hinge plus the quarter-circle swing arc, radius = clear width |
+| `WINDOWS` | two glass lines across the opening, at a third and two thirds of the wall |
+| `ROOMS` | room outline plus a `name area` label |
+
+Details that matter when a CAD user opens the file:
+
+- **Units are metres** and the drawing declares `$MEASUREMENT = 1`; coordinates
+  are the plot coordinates from the editor.
+- **Y is flipped** (`y_dxf = -y_plot`) so the plan is not mirrored: north stays
+  up in CAD.
+- R12 has no `LWPOLYLINE`, so polylines are written the long way
+  (`POLYLINE` / `VERTEX` / `SEQEND`), and the file uses CRLF pairs like AutoCAD
+  itself writes.
+- Text follows the DXF R12 rule that it is ASCII, so Arabic names are dropped
+  from the CAD text labels; the PDF is the sheet that carries them.
 
 ## Demo accounts (mock builds only)
 
@@ -583,7 +646,7 @@ sign in. Sessions persist across reloads.
 
 ```bash
 flutter analyze     # zero issues expected
-flutter test        # 160 tests: geometry, mapping, editors, rules, 3D, billing, AI, PDF
+flutter test        # 193 tests: geometry, mapping, editors, rules, 3D, billing, AI, PDF, DXF, Arabic
 ```
 
 Coverage highlights:
@@ -597,6 +660,14 @@ Coverage highlights:
 - `test/floor_plan_rules_test.dart` — every building rule: outside the boundary,
   setback, minimum size, overlap, door/window envelopes, openings off the wall or
   overlapping, coverage warnings, polygon land with a notch, JSON round-trip.
+- `test/plan_dxf_test.dart` — the DXF is parsed back group-code by group-code:
+  R12 header and units, the five layers, the land boundary in metres, wall faces
+  that stop at each opening, the door swing arc (radius = width, 90° sweep) and
+  window glass lines.
+- `test/arabic_text_test.dart` — positional forms, lam-alef ligature, harakat
+  between joining letters, right-to-left reordering with numbers and Latin words,
+  bracket mirroring — all against reference vectors from `arabic_reshaper` and
+  `python-bidi`.
 - `test/floor_plan_editor_test.dart` — controller (snapping, door/window
   insertion, delete/clear, dirty tracking), canvas drag and tap gestures, the
   rules panel disabling/enabling save, and the workspace saving end to end.
@@ -670,8 +741,10 @@ Both migrations were additionally verified against a real PostgreSQL instance:
 3. ~~**Sprint 6 — scale:** AI layout assistant, cost estimation.~~ ✅
 4. ~~**Sprint 7 — secure AI and exports:** server-side model call, corridor
    circulation, PDF plan export.~~ ✅
-5. **Sprint 8 — collaboration and polish:** DXF export, team workspaces,
-   password reset, performance pass on large plots, Arabic-shaped PDF labels.
+5. ~~**Sprint 8 — CAD export and Arabic plans:** AutoCAD R12 DXF with layer
+   split, embedded Noto Naskh Arabic with shaping and right-to-left ordering.~~ ✅
+6. **Sprint 9 — collaboration and polish:** team workspaces, password reset,
+   performance pass on large plots, DXF round-trip import.
 
 ## Project conventions
 

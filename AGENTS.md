@@ -25,7 +25,7 @@ Repository notes for future agents working on this Flutter app.
 ```bash
 flutter pub get
 flutter analyze                 # must stay at "No issues found!"
-flutter test                    # 160 tests (geometry, mapper, editors, 3D, zones, AI, billing, PDF)
+flutter test                    # 193 tests (geometry, mapper, editors, 3D, zones, AI, billing, PDF, DXF, Arabic)
 flutter test test/layout_generator_test.dart   # ~1 s, pure Dart, iterate here
 flutter build web --release --dart-define-from-file=.env   # output: build/web
 cd build/web && python3 -m http.server 12000   # preview build on port 12000
@@ -196,12 +196,39 @@ working with tool timeouts.
   are y-down. `_Sheet` keeps two mappers (`_at` for widgets, `_atCanvas` for the
   painter) — mixing them mirrors the drawing. Also `fillPath()` consumes the
   path, so fill+stroke needs the single `fillAndStrokePath()` op.
-- Text uses the PDF core font (Latin-1). `PlanPdfBuilder.printable()` strips
-  anything else and falls back to "Floor plan"; Arabic labels need an embedded
-  shaped font (tracked as a follow-up).
+- Text uses the PDF core font (Latin-1) unless `PlanTypography` can load the
+  bundled Arabic font (`assets/fonts/NotoNaskhArabic-Regular.ttf`, declared in
+  `pubspec.yaml`). `PlanPdfBuilder.printable()` still strips anything the core
+  font cannot draw; `PlanTypography.resolve()` decides which font a label uses.
+- Arabic (Sprint 8): `package:pdf` has no shaping, so `arabic_shaper.dart` joins
+  letters into Presentation Forms-B and reorders the line for LTR drawing before
+  `pw.Text` sees it. Never pass raw Arabic to a `pw.Text` with no font: the pdf
+  package silently draws nothing and logs "Unable to find a font". Wrap every
+  user string in `PlanTypography.text(...)`.
 - Verify a sheet without a viewer: `pip install pymupdf`, then
   `pymupdf.open('plan.pdf')[0].get_pixmap(dpi=110).save('x.png')`; `pypdf`'s
   `extract_text()` confirms labels and area maths.
+
+## DXF export (Sprint 8)
+
+- `lib/features/export/domain/plan_dxf_writer.dart` writes AutoCAD **R12
+  (AC1009) ASCII** by hand: group-code/value pairs, CRLF, `POLYLINE`/`VERTEX`/
+  `SEQEND` (R12 has no `LWPOLYLINE`), one layer per drawing group
+  (`WALLS`/`DOORS`/`WINDOWS`/`ROOMS`/`SITE`, colours in `layerColours`).
+- Units are metres and `$MEASUREMENT = 1`. **y is negated** (`y_dxf = -y_plot`)
+  so the plan is not mirrored in CAD; `_along()` is the single place that maps
+  a distance along a room wall to a DXF point, and its `inset` is positive
+  inward on every side.
+- Wall faces are broken by subtracting opening intervals from the side length;
+  door swing arcs are ordered so the CCW sweep stays 90° (DXF arcs are always
+  counter-clockwise).
+- The file leaves the platform through `Printing.sharePdf` with a `.dxf`
+  filename: on the web that is a blob download, on mobile a share sheet.
+- Validate output with `pip install ezdxf`: `ezdxf.readfile(p).audit()
+  .has_errors` must be False. `ezdxf` + `matplotlib` also render a preview
+  (`ezdxf.addons.drawing`), which is how `docs/screenshots/33-*` was made.
+- Arabic names are dropped from DXF text (R12 text is ASCII); the PDF carries
+  them.
 
 ## Architecture rules
 

@@ -69,7 +69,7 @@ class AppSidebar extends ConsumerWidget {
                 padding: EdgeInsets.only(top: extended ? 0 : 8),
                 child: extended
                     ? Text(
-                        'v${AppConfig.appVersion} · Sprint 5',
+                        'v${AppConfig.appVersion} · Sprint 8',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: scheme.onSurface.withValues(alpha: 0.4),

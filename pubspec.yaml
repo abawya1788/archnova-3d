@@ -68,6 +68,9 @@ flutter:
 
   assets:
     - assets/svg/
+    # Embedded in exported plans so Arabic room names print shaped, not as
+    # empty boxes (package:pdf has no text shaping of its own).
+    - assets/fonts/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

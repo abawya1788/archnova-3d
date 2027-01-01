@@ -15,12 +15,14 @@ import 'package:material_ui/material_ui.dart';
 /// Sprint 3 editor: controller behaviour plus the canvas and rules panel that
 /// drive it. No backend, no router — the widget under test is the editor core.
 
-/// Captures what the "Export PDF" button would hand to the platform.
+/// Captures what the export buttons would hand to the platform.
 class RecordingExporter implements PlanExportService {
   String? projectName;
   FloorPlan? plan;
   LandPlot? land;
   int calls = 0;
+  int dxfCalls = 0;
+  String? dxfProjectName;
 
   @override
   Future<void> exportPdf({
@@ -31,6 +33,18 @@ class RecordingExporter implements PlanExportService {
   }) async {
     calls++;
     this.projectName = projectName;
+    this.plan = plan;
+    this.land = land;
+  }
+
+  @override
+  Future<void> exportDxf({
+    required String projectName,
+    required LandPlot land,
+    required FloorPlan plan,
+  }) async {
+    dxfCalls++;
+    dxfProjectName = projectName;
     this.plan = plan;
     this.land = land;
   }

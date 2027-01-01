@@ -161,6 +161,25 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
     }
   }
 
+  Future<void> _exportDxf() async {
+    try {
+      await widget.exporter.exportDxf(
+        projectName: widget.project.name,
+        land: widget.project.land,
+        plan: _controller.plan,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('DXF ready — check your downloads')),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not export the DXF ($error)')),
+      );
+    }
+  }
+
   Future<void> _save() async {
     setState(() => _saving = true);
 
@@ -244,6 +263,7 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
       project: widget.project,
       controller: _controller,
       onExportPdf: _exportPdf,
+      onExportDxf: _exportDxf,
     );
 
     return Padding(
@@ -308,11 +328,13 @@ class _PlanHeader extends StatelessWidget {
     required this.project,
     required this.controller,
     required this.onExportPdf,
+    required this.onExportDxf,
   });
 
   final Project project;
   final FloorPlanController controller;
   final VoidCallback onExportPdf;
+  final VoidCallback onExportDxf;
 
   @override
   Widget build(BuildContext context) {
@@ -353,6 +375,15 @@ class _PlanHeader extends StatelessWidget {
             key: const ValueKey<String>('export-pdf'),
             onPressed: controller.plan.isEmpty ? null : onExportPdf,
             icon: const Icon(Icons.picture_as_pdf_outlined),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Tooltip(
+          message: 'Export this plan as a DXF drawing',
+          child: IconButton.outlined(
+            key: const ValueKey<String>('export-dxf'),
+            onPressed: controller.plan.isEmpty ? null : onExportDxf,
+            icon: const Icon(Icons.architecture_outlined),
           ),
         ),
         const SizedBox(width: 8),

@@ -4,10 +4,14 @@ import 'package:archnova_3d/features/design/domain/entities/floor_plan.dart';
 import 'package:archnova_3d/features/design/domain/entities/room.dart';
 import 'package:archnova_3d/features/design/domain/entities/site_zone.dart';
 import 'package:archnova_3d/features/export/domain/plan_pdf_builder.dart';
+import 'package:archnova_3d/features/export/domain/plan_typography.dart';
 import 'package:archnova_3d/features/projects/domain/entities/land_plot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  // rootBundle serves the bundled Arabic font, and it needs the test binding.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   const LandPlot land = LandPlot(
     shapeType: PlotShapeType.rectangle,
     areaSqm: 300,
@@ -155,6 +159,69 @@ void main() {
     test('formats areas for the table', () {
       expect(PlanPdfBuilder.area(31.5), '31.5 m²');
       expect(PlanPdfBuilder.area(1440), '1440 m²');
+    });
+
+    test('embeds the Arabic font for Arabic names', () async {
+      final FloorPlan arabicPlan = FloorPlan(
+        rooms: <Room>[
+          room(
+            id: 'a1',
+            name: 'غرفة النوم',
+            kind: RoomKind.bedroom,
+            x: 2,
+            y: 2,
+            width: 5,
+            height: 4,
+          ),
+        ],
+      );
+
+      final Uint8List bytes = await PlanPdfBuilder.build(
+        projectName: 'فيلا روزا',
+        land: land,
+        plan: arabicPlan,
+        ownerName: 'سارة',
+        generatedAt: DateTime(2026, 12, 24),
+      );
+
+      final String raw = String.fromCharCodes(bytes);
+      expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+      // An embedded TrueType font file in the PDF: without it the Arabic would
+      // fall back to the core font and print as nothing.
+      expect(raw, contains('/FontFile2'));
+      expect(raw.contains('/Arabic') || raw.contains('NotoNaskhArabic'), isTrue,
+          reason: 'the embedded font should be named for the PDF reader');
+
+      // The sheet still fits on one page with the Arabic labels.
+      expect(RegExp(r'/Type\s*/Page').hasMatch(raw), isTrue);
+      expect(bytes.length, greaterThan(2000));
+    });
+
+    test('falls back to English labels without an Arabic font', () async {
+      final FloorPlan arabicPlan = FloorPlan(
+        rooms: <Room>[
+          room(
+            id: 'a1',
+            name: 'غرفة النوم',
+            kind: RoomKind.bedroom,
+            x: 2,
+            y: 2,
+            width: 5,
+            height: 4,
+          ),
+        ],
+      );
+
+      final Uint8List bytes = await PlanPdfBuilder.build(
+        projectName: 'فيلا روزا',
+        land: land,
+        plan: arabicPlan,
+        typography: PlanTypography.latinOnly,
+      );
+
+      final String raw = String.fromCharCodes(bytes);
+      expect(raw, isNot(contains('/FontFile2')));
+      expect(raw, contains('Floor plan')); // the fallback title
     });
   });
 }

@@ -160,7 +160,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               _buildForm(session, compact: true),
               const SizedBox(height: 20),
               Text(
-                '${AppConfig.appName} · Sprint 5',
+                '${AppConfig.appName} · Sprint 8',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: Theme.of(context)
                           .colorScheme

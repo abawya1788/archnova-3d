@@ -10,6 +10,7 @@ import '../../design/domain/entities/floor_plan.dart';
 import '../../design/domain/entities/room.dart';
 import '../../design/domain/entities/site_zone.dart';
 import '../../projects/domain/entities/land_plot.dart';
+import 'plan_typography.dart';
 
 /// Renders a saved plan to a printable PDF.
 ///
@@ -33,10 +34,14 @@ class PlanPdfBuilder {
     required FloorPlan plan,
     String? ownerName,
     DateTime? generatedAt,
+    PlanTypography? typography,
   }) async {
     final DateTime stamp = generatedAt ?? DateTime.now();
+    // Arabic needs an embedded font plus shaping; loading it is async, so the
+    // whole render is async anyway.
+    final PlanTypography fonts = typography ?? await PlanTypography.load();
     final pw.Document document = pw.Document(
-      title: printable(projectName, fallbackTitle),
+      title: fonts.resolve(projectName, fallbackTitle).text,
       subject: 'ArchNova 3D floor plan',
       creator: 'ArchNova 3D',
     );
@@ -48,15 +53,15 @@ class PlanPdfBuilder {
         build: (pw.Context context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
           children: <pw.Widget>[
-            _header(projectName, land, stamp, ownerName),
+            _header(projectName, land, stamp, ownerName, fonts),
             pw.SizedBox(height: 10),
             pw.Expanded(
               child: pw.Row(
                 crossAxisAlignment: pw.CrossAxisAlignment.stretch,
                 children: <pw.Widget>[
-                  pw.Expanded(flex: 7, child: _sheet(land, plan)),
+                  pw.Expanded(flex: 7, child: _sheet(land, plan, fonts)),
                   pw.SizedBox(width: 12),
-                  pw.SizedBox(width: 185, child: _summary(land, plan)),
+                  pw.SizedBox(width: 185, child: _summary(land, plan, fonts)),
                 ],
               ),
             ),
@@ -77,10 +82,11 @@ class PlanPdfBuilder {
     LandPlot land,
     DateTime stamp,
     String? ownerName,
+    PlanTypography fonts,
   ) {
     final String date = '${stamp.day.toString().padLeft(2, '0')}/'
         '${stamp.month.toString().padLeft(2, '0')}/${stamp.year}';
-    final String owner = ownerName == null ? '' : printable(ownerName, '');
+    final bool hasOwner = ownerName != null && ownerName.trim().isNotEmpty;
 
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.end,
@@ -89,13 +95,14 @@ class PlanPdfBuilder {
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: <pw.Widget>[
-              pw.Text(
-                printable(projectName, fallbackTitle),
-                style: pw.TextStyle(
-                  fontSize: 16,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.blueGrey900,
-                ),
+              fonts.text(
+                projectName,
+                fallback: fallbackTitle,
+                size: 16,
+                bold: true,
+                color: PdfColors.blueGrey900,
+                maxLines: 1,
+                align: pw.TextAlign.left,
               ),
               pw.SizedBox(height: 2),
               pw.Text(
@@ -122,13 +129,35 @@ class PlanPdfBuilder {
                 color: PdfColors.blueGrey800,
               ),
             ),
-            pw.Text(
-              owner.isEmpty ? date : '$owner · $date',
-              style: const pw.TextStyle(
-                fontSize: 8.5,
-                color: PdfColors.blueGrey600,
+            if (hasOwner)
+              pw.Row(
+                children: <pw.Widget>[
+                  // The owner name is drawn on its own so an Arabic name keeps
+                  // the embedded font instead of falling back to Helvetica.
+                  fonts.text(
+                    ownerName,
+                    fallback: '',
+                    size: 8.5,
+                    color: PdfColors.blueGrey600,
+                    maxLines: 1,
+                  ),
+                  pw.Text(
+                    ' · $date',
+                    style: const pw.TextStyle(
+                      fontSize: 8.5,
+                      color: PdfColors.blueGrey600,
+                    ),
+                  ),
+                ],
+              )
+            else
+              pw.Text(
+                date,
+                style: const pw.TextStyle(
+                  fontSize: 8.5,
+                  color: PdfColors.blueGrey600,
+                ),
               ),
-            ),
           ],
         ),
       ],
@@ -161,7 +190,7 @@ class PlanPdfBuilder {
   // --- the drawing --------------------------------------------------------
 
   /// The plan scaled to fit the sheet: land, zones, rooms, openings.
-  static pw.Widget _sheet(LandPlot land, FloorPlan plan) {
+  static pw.Widget _sheet(LandPlot land, FloorPlan plan, PlanTypography fonts) {
     return pw.Container(
       decoration: pw.BoxDecoration(
         color: PdfColors.grey100,
@@ -178,6 +207,7 @@ class PlanPdfBuilder {
             land: land,
             plan: plan,
             size: PdfPoint(boxWidth, boxHeight),
+            fonts: fonts,
           );
           return pw.SizedBox(
             width: boxWidth,
@@ -204,7 +234,7 @@ class PlanPdfBuilder {
 
   // --- side panel ---------------------------------------------------------
 
-  static pw.Widget _summary(LandPlot land, FloorPlan plan) {
+  static pw.Widget _summary(LandPlot land, FloorPlan plan, PlanTypography fonts) {
     final double coverage =
         land.areaSqm <= 0 ? 0 : (plan.builtArea / land.areaSqm) * 100;
 
@@ -235,7 +265,9 @@ class PlanPdfBuilder {
           else
             ...plan.rooms.map((Room room) => _legendRow(
                   colour: _roomColor(room.kind),
-                  label: printable(room.name, 'Room'),
+                  label: room.name,
+                  fallback: 'Room',
+                  fonts: fonts,
                   value: area(room.area),
                 )),
           if (plan.zones.isNotEmpty) ...<pw.Widget>[
@@ -243,7 +275,9 @@ class PlanPdfBuilder {
             _panelTitle('Site'),
             ...plan.zones.map((SiteZone zone) => _legendRow(
                   colour: PdfColors.green300,
-                  label: printable(zone.label, 'Zone'),
+                  label: zone.kind.label,
+                  fallback: 'Zone',
+                  fonts: fonts,
                   value: area(zone.area),
                 )),
           ],
@@ -255,6 +289,8 @@ class PlanPdfBuilder {
   static pw.Widget _legendRow({
     required PdfColor colour,
     required String label,
+    required String fallback,
+    required PlanTypography fonts,
     required String value,
   }) {
     return pw.Padding(
@@ -271,10 +307,12 @@ class PlanPdfBuilder {
           ),
           pw.SizedBox(width: 5),
           pw.Expanded(
-            child: pw.Text(
+            child: fonts.text(
               label,
-              style: const pw.TextStyle(fontSize: 8),
+              fallback: fallback,
+              size: 8,
               maxLines: 1,
+              align: pw.TextAlign.left,
             ),
           ),
           pw.Text(
@@ -335,24 +373,9 @@ class PlanPdfBuilder {
   static String area(double squareMetres) =>
       '${squareMetres.toStringAsFixed(squareMetres >= 100 ? 0 : 1)} m²';
 
-  /// Keeps only what the PDF core font can draw, so a name never prints as
-  /// empty boxes. Arabic labels need an embedded, shaped font; that is tracked
-  /// as a follow-up rather than shipped broken.
-  static String printable(String value, String fallback) {
-    final String trimmed = value.trim();
-    if (trimmed.isEmpty) return fallback;
-
-    final StringBuffer out = StringBuffer();
-    for (final int rune in trimmed.runes) {
-      final bool drawable = rune == 0x20 ||
-          (rune >= 0x21 && rune <= 0x7E) ||
-          (rune >= 0xA1 && rune <= 0xFF) ||
-          rune == 0x20AC;
-      if (drawable) out.writeCharCode(rune);
-    }
-    final String cleaned = out.toString().trim();
-    return cleaned.isEmpty ? fallback : cleaned;
-  }
+  /// Core-font safe text: what to draw when no embedded font is available.
+  static String printable(String value, String fallback) =>
+      PlanTypography.printable(value, fallback);
 }
 
 /// The plan laid out at a fixed scale inside the drawing box.
@@ -364,12 +387,14 @@ class _Sheet {
     required this.scale,
     required this.land,
     required this.plan,
+    required this.fonts,
   });
 
   factory _Sheet.fit({
     required LandPlot land,
     required FloorPlan plan,
     required PdfPoint size,
+    required PlanTypography fonts,
   }) {
     final List<PlotPoint> corners = land.corners;
     // A project can exist before its boundary does; fall back to a unit box so
@@ -403,6 +428,7 @@ class _Sheet {
       scale: scale,
       land: land,
       plan: plan,
+      fonts: fonts,
     );
   }
 
@@ -412,6 +438,7 @@ class _Sheet {
   final double scale;
   final LandPlot land;
   final FloorPlan plan;
+  final PlanTypography fonts;
 
   /// Plot metres to widget points: y grows downwards, like the canvas.
   PdfPoint _at(double x, double y) =>
@@ -497,14 +524,14 @@ class _Sheet {
               ? pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: <pw.Widget>[
-                    pw.Text(
-                      PlanPdfBuilder.printable(room.name, 'Room'),
-                      style: pw.TextStyle(
-                        fontSize: 6.5,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColors.blueGrey800,
-                      ),
+                    fonts.text(
+                      room.name,
+                      fallback: 'Room',
+                      size: 6.5,
+                      bold: true,
+                      color: PdfColors.blueGrey800,
                       maxLines: 1,
+                      align: pw.TextAlign.left,
                     ),
                     pw.Text(
                       PlanPdfBuilder.area(room.area),
