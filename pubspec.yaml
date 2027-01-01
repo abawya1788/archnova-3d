@@ -43,6 +43,7 @@ dependencies:
   url_launcher: ^6.3.3
   pdf: ^3.14.0
   printing: ^6.0.0
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +72,9 @@ flutter:
     # Embedded in exported plans so Arabic room names print shaped, not as
     # empty boxes (package:pdf has no text shaping of its own).
     - assets/fonts/
+    # Sample plan offered by the DXF importer, so the flow can be tried
+    # without a CAD file at hand.
+    - docs/samples/villa-rosa.dxf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

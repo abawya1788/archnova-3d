@@ -11,6 +11,9 @@ import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/page_container.dart';
 import '../../../../shared/widgets/status_pill.dart';
 import '../../../shell/presentation/widgets/session_actions.dart';
+import '../../../team/presentation/providers/team_providers.dart';
+import '../../../team/presentation/widgets/team_card.dart';
+import '../../../team/domain/entities/project_role.dart';
 import '../../domain/entities/project.dart';
 import '../providers/project_providers.dart';
 import '../widgets/plot_shape_preview.dart';
@@ -25,8 +28,9 @@ class ProjectDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<Project?> projectAsync =
-        ref.watch(projectByIdProvider(projectId));
+    final AsyncValue<Project?> projectAsync = ref.watch(
+      projectByIdProvider(projectId),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -52,11 +56,15 @@ class ProjectDetailPage extends ConsumerWidget {
               return const _MessageView(
                 icon: Icons.search_off_outlined,
                 title: 'Project not found',
-                message: 'It may have been deleted, or it belongs to another '
+                message:
+                    'It may have been deleted, or it belongs to another '
                     'account.',
               );
             }
-            return _ProjectDetailBody(project: project);
+            return _ProjectDetailBody(
+              project: project,
+              role: ref.watch(myProjectRoleProvider(project.id)),
+            );
           },
         ),
       ),
@@ -65,9 +73,10 @@ class ProjectDetailPage extends ConsumerWidget {
 }
 
 class _ProjectDetailBody extends StatelessWidget {
-  const _ProjectDetailBody({required this.project});
+  const _ProjectDetailBody({required this.project, required this.role});
 
   final Project project;
+  final ProjectRole role;
 
   void _openRoomDesigner(BuildContext context) {
     if (!project.canDesignRooms) {
@@ -85,6 +94,7 @@ class _ProjectDetailBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final bool wide = MediaQuery.sizeOf(context).width >= 860;
+    final bool canEdit = role.canEdit;
 
     return SingleChildScrollView(
       child: PageContainer(
@@ -123,8 +133,7 @@ class _ProjectDetailBody extends StatelessWidget {
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      Text('Land boundary',
-                          style: theme.textTheme.titleMedium),
+                      Text('Land boundary', style: theme.textTheme.titleMedium),
                       const SizedBox(width: 10),
                       StatusPill(
                         label: project.canDesignRooms ? 'Saved' : 'Missing',
@@ -146,7 +155,10 @@ class _ProjectDetailBody extends StatelessWidget {
                         const SizedBox(width: 20),
                         SizedBox(
                           width: 320,
-                          child: PlotShapePreview(land: project.land, height: 220),
+                          child: PlotShapePreview(
+                            land: project.land,
+                            height: 220,
+                          ),
                         ),
                       ],
                     )
@@ -178,7 +190,8 @@ class _ProjectDetailBody extends StatelessWidget {
                   _PipelineRow(
                     index: '01',
                     title: 'Land boundary',
-                    detail: '${project.land.shapeLabel} · '
+                    detail:
+                        '${project.land.shapeLabel} · '
                         '${Formatters.area(project.land.areaSqm)}',
                     state: _PipelineState.done,
                   ),
@@ -202,7 +215,7 @@ class _ProjectDetailBody extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      onPressed: project.canDesignRooms
+                      onPressed: project.canDesignRooms && canEdit
                           ? () => _openRoomDesigner(context)
                           : null,
                       icon: Icon(
@@ -211,11 +224,13 @@ class _ProjectDetailBody extends StatelessWidget {
                             : Icons.lock_outline,
                       ),
                       label: Text(
-                        project.canDesignRooms
+                        !canEdit
+                            ? 'Read-only access · ask the owner to edit'
+                            : project.canDesignRooms
                             ? (project.floorPlan.isEmpty
-                                ? 'Start room design'
-                                : 'Open room designer · '
-                                    '${project.floorPlan.count} rooms')
+                                  ? 'Start room design'
+                                  : 'Open room designer · '
+                                        '${project.floorPlan.count} rooms')
                             : 'Save the land boundary first',
                       ),
                       style: FilledButton.styleFrom(
@@ -224,7 +239,7 @@ class _ProjectDetailBody extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (project.canDesignRooms) ...<Widget>[
+                  if (project.canDesignRooms && canEdit) ...<Widget>[
                     const SizedBox(height: 10),
                     SizedBox(
                       width: double.infinity,
@@ -253,6 +268,8 @@ class _ProjectDetailBody extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+            TeamCard(projectId: project.id, projectName: project.name),
             const SizedBox(height: 16),
             Text(
               '${project.floorPlan.isEmpty ? project.rooms : project.floorPlan.count} '
@@ -343,7 +360,9 @@ class _PipelineRow extends StatelessWidget {
     final Color color = switch (state) {
       _PipelineState.done => AppColors.accent,
       _PipelineState.next => AppColors.primary,
-      _PipelineState.locked => theme.colorScheme.onSurface.withValues(alpha: 0.35),
+      _PipelineState.locked => theme.colorScheme.onSurface.withValues(
+        alpha: 0.35,
+      ),
     };
     final IconData icon = switch (state) {
       _PipelineState.done => Icons.check_circle,

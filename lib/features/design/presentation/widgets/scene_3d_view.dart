@@ -1,4 +1,3 @@
-
 import 'package:flutter/gestures.dart'
     show PointerScrollEvent, PointerSignalEvent;
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +28,19 @@ class _Scene3DViewState extends State<Scene3DView> {
   double _pitch = _initialPitch;
   double _zoom = 1;
 
+  /// Extruding a plan is the expensive half of the 3D view, and orbiting only
+  /// changes the camera. The geometry is therefore rebuilt only when the plan
+  /// itself changes (FloorPlan compares by value).
+  FloorPlan? _scenePlan;
+  BuildingScene? _scene;
+
+  BuildingScene _sceneFor(FloorPlan plan) {
+    if (_scene != null && _scenePlan == plan) return _scene!;
+    _scenePlan = plan;
+    _scene = BuildingScene.fromPlan(plan, colorOf: roomKindColor);
+    return _scene!;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -37,8 +49,7 @@ class _Scene3DViewState extends State<Scene3DView> {
       animation: widget.controller,
       builder: (BuildContext context, Widget? _) {
         final FloorPlan plan = widget.controller.plan;
-        final BuildingScene scene =
-            BuildingScene.fromPlan(plan, colorOf: roomKindColor);
+        final BuildingScene scene = _sceneFor(plan);
         final List<Point3> ground = <Point3>[
           for (final PlotPoint corner in widget.controller.land.corners)
             Point3(corner.x, corner.y, 0),
@@ -51,8 +62,10 @@ class _Scene3DViewState extends State<Scene3DView> {
                 onPointerSignal: (PointerSignalEvent event) {
                   if (event is! PointerScrollEvent) return;
                   setState(() {
-                    _zoom = (_zoom - event.scrollDelta.dy * 0.0012)
-                        .clamp(0.45, 2.6);
+                    _zoom = (_zoom - event.scrollDelta.dy * 0.0012).clamp(
+                      0.45,
+                      2.6,
+                    );
                   });
                 },
                 child: GestureDetector(
@@ -60,8 +73,10 @@ class _Scene3DViewState extends State<Scene3DView> {
                   onPanUpdate: (DragUpdateDetails details) {
                     setState(() {
                       _yaw -= details.delta.dx * 0.008;
-                      _pitch = (_pitch + details.delta.dy * 0.006)
-                          .clamp(0.12, 1.35);
+                      _pitch = (_pitch + details.delta.dy * 0.006).clamp(
+                        0.12,
+                        1.35,
+                      );
                     });
                   },
                   child: CustomPaint(
@@ -80,9 +95,7 @@ class _Scene3DViewState extends State<Scene3DView> {
               ),
             ),
             if (plan.isEmpty)
-              Center(
-                child: _EmptyHint(color: theme.colorScheme.onSurface),
-              ),
+              Center(child: _EmptyHint(color: theme.colorScheme.onSurface)),
             Positioned(
               left: 12,
               bottom: 12,
@@ -101,17 +114,15 @@ class _Scene3DViewState extends State<Scene3DView> {
                   _RoundButton(
                     icon: Icons.zoom_out,
                     tooltip: 'Zoom out',
-                    onTap: () => setState(
-                      () => _zoom = (_zoom - 0.2).clamp(0.45, 2.6),
-                    ),
+                    onTap: () =>
+                        setState(() => _zoom = (_zoom - 0.2).clamp(0.45, 2.6)),
                   ),
                   const SizedBox(width: 8),
                   _RoundButton(
                     icon: Icons.zoom_in,
                     tooltip: 'Zoom in',
-                    onTap: () => setState(
-                      () => _zoom = (_zoom + 0.2).clamp(0.45, 2.6),
-                    ),
+                    onTap: () =>
+                        setState(() => _zoom = (_zoom + 0.2).clamp(0.45, 2.6)),
                   ),
                   const SizedBox(width: 8),
                   _RoundButton(
@@ -143,7 +154,11 @@ class _EmptyHint extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Icon(Icons.view_in_ar_outlined, size: 42, color: color.withValues(alpha: 0.4)),
+        Icon(
+          Icons.view_in_ar_outlined,
+          size: 42,
+          color: color.withValues(alpha: 0.4),
+        ),
         const SizedBox(height: 10),
         Text(
           'Draw a room in 2D and it appears here in 3D.',
@@ -167,7 +182,9 @@ class _ViewChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface.withValues(alpha: 0.86),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.4)),
+        border: Border.all(
+          color: theme.colorScheme.outline.withValues(alpha: 0.4),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),

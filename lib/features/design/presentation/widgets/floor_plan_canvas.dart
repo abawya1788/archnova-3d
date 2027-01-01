@@ -22,10 +22,14 @@ class FloorPlanCanvas extends StatefulWidget {
     super.key,
     required this.controller,
     this.showGrid = true,
+    this.enabled = true,
   });
 
   final FloorPlanController controller;
   final bool showGrid;
+
+  /// When false the canvas only selects what is already drawn (viewer role).
+  final bool enabled;
 
   @override
   State<FloorPlanCanvas> createState() => _FloorPlanCanvasState();
@@ -63,8 +67,10 @@ class _FloorPlanCanvasState extends State<FloorPlanCanvas> {
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (TapUpDetails details) =>
                     _handleTap(view, details.localPosition),
-                onPanStart: (DragStartDetails details) =>
-                    _handlePanStart(view, details.localPosition),
+                onPanStart: widget.enabled
+                    ? (DragStartDetails details) =>
+                        _handlePanStart(view, details.localPosition)
+                    : null,
                 onPanUpdate: (DragUpdateDetails details) =>
                     _handlePanUpdate(view, details.localPosition),
                 onPanEnd: (_) => _handlePanEnd(),

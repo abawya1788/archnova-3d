@@ -230,6 +230,55 @@ working with tool timeouts.
 - Arabic names are dropped from DXF text (R12 text is ASCII); the PDF carries
   them.
 
+## DXF import (Sprint 9)
+
+- `plan_dxf_reader.dart` parses group-code **pairs** into sections/entities;
+  `SEQEND` must be skipped or the note reports phantom unknown entities.
+  Supported: `LINE`, `POLYLINE`/`VERTEX`, `LWPOLYLINE` (closed), `ARC`, `TEXT`.
+- Rooms come from closed polylines, zones from polylines on a site layer,
+  openings from arcs whose centre sits on a wall — the opening width is
+  `radius * unit`, and the hit test needs `_hit(room, hinge, 0)` (offset 0 is
+  on the wall; a non-zero offset lands inside the room).
+- `$INSUNITS = 4` means millimetres (`/1000`), everything else is metres.
+  A drawing far from the origin is translated so its bounding box starts at the
+  land corner before validation.
+- `DxfImportService.importInto` returns `DxfImportOutcome` (plan + counts +
+  rule violations). The sheet keeps *Import N rooms* disabled while there are
+  blocking errors; warnings are listed but do not block.
+- `FloorPlanController.loadImported` swaps the draft and keeps the stored plan
+  so `reset()` discards the import.
+- `file_picker` 13 needs `withData: true` on web/desktop, otherwise the path is
+  a fake blob URL.
+
+## Team workspaces (Sprint 9)
+
+- `features/team/{domain,data,presentation}`; `TeamRules` is the single source of
+  truth for invite/remove/demote rules and is called by both the sheet (inline
+  messages) and `MockTeamRepository` (`TeamFailure`).
+- Roles are **per project**, resolved by `myProjectRoleProvider(projectId)`
+  from the members list + `currentUserProvider`. An address not in the list is
+  treated as **owner** (an account only sees a project it created) — keep that
+  fallback when the Supabase repository arrives, or every demo user becomes a
+  viewer.
+- Viewers must stay able to export and switch 2D/3D; only mutating controls
+  (`RulesPanel` save/reset, toolbar, import, AI, delete, clear) are gated on
+  `ProjectRole.canEdit`. `FloorPlanCanvas(enabled: false)` disables the pan
+  gesture but keeps tap-to-select.
+- The sheet stacks under 560 px (`narrow`): email field on its own row, role
+  picker + *Invite* below, member controls on a second line.
+
+## Performance guardrails (Sprint 9)
+
+- The plan grid is `PlanGrid.forView` (1-2-5 ladder, ≥ 9 px spacing, ≤ 90 lines
+  per axis) and is painted as two `Path`s. Do not go back to one `drawLine` per
+  grid line: a 5 km plot at the smallest zoom used to emit ~10⁵ calls.
+- Overlap detection uses a sorted sweep (`_overlappingPairs`); it must keep
+  reporting pairs in plan order because the messages read *A overlaps B*.
+- `FloorPlanPainter.shouldRepaint` compares `errorRoomIds` by **content**
+  (`setEquals`), not length: swapping which room is broken must repaint.
+- `Scene3DView` caches `BuildingScene` keyed by `FloorPlan` (value equality),
+  so orbiting does not re-extrude. Do not rebuild it inside `build`.
+
 ## Architecture rules
 
 - `lib/core` = framework wiring (theme, routing, config, geometry, utils).
@@ -278,6 +327,25 @@ working with tool timeouts.
 Playwright + `/usr/bin/chromium` is available and was used to verify the built
 web app end-to-end (splash → login → dashboard → land editor → project detail).
 Screenshots live in `docs/screenshots/`.
+
+### Signing in headless (Sprint 9)
+
+The login **email** field ignores `keyboard.type` / `fill` in headless Chromium
+(the password field accepts both), so scripted E2E should use the
+*Continue with Google* button — the mock repository signs in as
+`demo.google@archnova.com` and every seeded project is treated as yours (owner).
+Team-sheet text fields do work with `page.keyboard.insert_text`.
+
+`tool/deploy_gh_pages.sh` builds with `--base-href /archnova-3d/`, so a local
+preview must serve the build under that path:
+
+```bash
+mkdir -p /tmp/preview && ln -sfn "$PWD/build/web" /tmp/preview/archnova-3d
+(cd /tmp/preview && python3 -m http.server 12000)
+# http://localhost:12000/archnova-3d/
+```
+
+
 
 Flutter web renders to canvas, so text is only in the DOM once semantics is on:
 

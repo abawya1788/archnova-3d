@@ -82,7 +82,7 @@ class AuthBrandPanel extends StatelessWidget {
                     border: Border.all(color: Colors.white24),
                   ),
                   child: Text(
-                    'Sprint 8 · DXF export and Arabic plans',
+                    'Sprint 9 · DXF import, team sharing, large plots',
                     style: textTheme.labelMedium?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,

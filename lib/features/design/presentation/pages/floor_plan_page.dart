@@ -10,11 +10,14 @@ import '../../../../shared/widgets/page_container.dart';
 import '../../../projects/domain/entities/project.dart';
 import '../../../projects/domain/failures/project_failure.dart';
 import '../../../projects/presentation/providers/project_providers.dart';
+import '../../../team/domain/entities/project_role.dart';
+import '../../../team/presentation/providers/team_providers.dart';
 import '../../../export/data/plan_export_service.dart';
 import '../../../shell/presentation/widgets/session_actions.dart';
 import '../../domain/entities/floor_plan.dart';
 import '../../domain/entities/room.dart';
 import '../controllers/floor_plan_controller.dart';
+import '../widgets/dxf_import_sheet.dart';
 import '../widgets/floor_plan_canvas.dart';
 import '../widgets/floor_plan_painter.dart' show roomKindColor;
 import '../widgets/rules_panel.dart';
@@ -33,8 +36,9 @@ class FloorPlanPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<Project?> projectAsync =
-        ref.watch(projectByIdProvider(projectId));
+    final AsyncValue<Project?> projectAsync = ref.watch(
+      projectByIdProvider(projectId),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -60,7 +64,8 @@ class FloorPlanPage extends ConsumerWidget {
               return const _Centered(
                 icon: Icons.search_off_outlined,
                 title: 'Project not found',
-                message: 'It may have been deleted, or it belongs to another '
+                message:
+                    'It may have been deleted, or it belongs to another '
                     'account.',
               );
             }
@@ -68,7 +73,8 @@ class FloorPlanPage extends ConsumerWidget {
               return _Centered(
                 icon: Icons.lock_outline,
                 title: 'Land boundary required',
-                message: 'Rooms are only drawn on a saved boundary. Recreate '
+                message:
+                    'Rooms are only drawn on a saved boundary. Recreate '
                     'the project with its land dimensions or polygon first.',
                 action: FilledButton.tonal(
                   onPressed: () =>
@@ -79,13 +85,11 @@ class FloorPlanPage extends ConsumerWidget {
             }
             return FloorPlanWorkspace(
               project: project,
+              role: ref.watch(myProjectRoleProvider(project.id)),
               onSave: (FloorPlan plan) async {
                 final Project updated = await ref
                     .read(projectRepositoryProvider)
-                    .saveFloorPlan(
-                      projectId: project.id,
-                      plan: plan,
-                    );
+                    .saveFloorPlan(projectId: project.id, plan: plan);
                 ref
                     .read(projectsControllerProvider.notifier)
                     .replaceProject(updated);
@@ -108,11 +112,16 @@ class FloorPlanWorkspace extends StatefulWidget {
     super.key,
     required this.project,
     required this.onSave,
+    this.role = ProjectRole.owner,
     this.exporter = const PrintingPlanExportService(),
   });
 
   final Project project;
   final Future<Project> Function(FloorPlan plan) onSave;
+
+  /// Only editors and the owner may change the plan; viewers get the same
+  /// canvas, checks and exports, with every mutating control disabled.
+  final ProjectRole role;
 
   /// Injected so widget tests can capture the sheet instead of opening a
   /// platform share dialog.
@@ -180,6 +189,29 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
     }
   }
 
+  /// Opens the DXF import sheet. Nothing is written to the backend here: the
+  /// imported drawing lands in the draft and the user saves it as usual.
+  Future<void> _importDxf(BuildContext context) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final bool? applied = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => DxfImportSheet(
+        land: widget.project.land,
+        onApply: _controller.loadImported,
+      ),
+    );
+    if (!mounted || applied != true) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Imported ${_controller.plan.count} rooms · '
+          '${Formatters.area(_controller.plan.builtArea)} built. '
+          'Save the plan to keep it.',
+        ),
+      ),
+    );
+  }
+
   Future<void> _save() async {
     setState(() => _saving = true);
 
@@ -219,6 +251,7 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
   Widget _buildWorkspace(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final bool wide = MediaQuery.sizeOf(context).width >= 980;
+    final bool canEdit = widget.role.canEdit;
 
     final Widget canvas = AppCard(
       hasShadow: true,
@@ -233,6 +266,7 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
             : FloorPlanCanvas(
                 key: const ValueKey<String>('plan-canvas'),
                 controller: _controller,
+                enabled: canEdit,
               ),
       ),
     );
@@ -245,7 +279,11 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
     final Widget toolbarRow = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Expanded(child: _PlanToolbar(controller: _controller)),
+        Expanded(
+          child: canEdit
+              ? _PlanToolbar(controller: _controller)
+              : _ReadOnlyToolbar(role: widget.role),
+        ),
         const SizedBox(width: 10),
         viewSwitch,
       ],
@@ -257,6 +295,7 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
       saving: _saving,
       onSave: _save,
       onReset: _controller.reset,
+      canEdit: canEdit,
     );
 
     final Widget header = _PlanHeader(
@@ -264,6 +303,8 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
       controller: _controller,
       onExportPdf: _exportPdf,
       onExportDxf: _exportDxf,
+      onImportDxf: canEdit ? () => _importDxf(context) : null,
+      canEdit: canEdit,
     );
 
     return Padding(
@@ -313,7 +354,9 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
                     'Wall thickness ${BuildingDefaults.wallThicknessM} m · '
                     'areas are gross internal measurements',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.45,
+                      ),
                     ),
                   ),
                 ],
@@ -329,12 +372,18 @@ class _PlanHeader extends StatelessWidget {
     required this.controller,
     required this.onExportPdf,
     required this.onExportDxf,
+    required this.onImportDxf,
+    required this.canEdit,
   });
 
   final Project project;
   final FloorPlanController controller;
   final VoidCallback onExportPdf;
   final VoidCallback onExportDxf;
+
+  /// Null for viewers: importing would silently change the draft.
+  final VoidCallback? onImportDxf;
+  final bool canEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -360,15 +409,17 @@ class _PlanHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Tooltip(
-          message: 'Ask the AI assistant for a layout',
-          child: IconButton.outlined(
-            onPressed: () =>
-                context.push(RoutePaths.projectAssistant(project.id)),
-            icon: const Icon(Icons.auto_awesome),
+        if (canEdit) ...<Widget>[
+          Tooltip(
+            message: 'Ask the AI assistant for a layout',
+            child: IconButton.outlined(
+              onPressed: () =>
+                  context.push(RoutePaths.projectAssistant(project.id)),
+              icon: const Icon(Icons.auto_awesome),
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
+          const SizedBox(width: 8),
+        ],
         Tooltip(
           message: 'Export this plan as a PDF',
           child: IconButton.outlined(
@@ -386,26 +437,73 @@ class _PlanHeader extends StatelessWidget {
             icon: const Icon(Icons.architecture_outlined),
           ),
         ),
-        const SizedBox(width: 8),
-        Tooltip(
-          message: 'Delete selection',
-          child: IconButton.outlined(
-            onPressed: controller.selectedRoom == null &&
-                    controller.selectedZone == null
-                ? null
-                : controller.deleteSelection,
-            icon: const Icon(Icons.delete_outline),
+        if (canEdit) ...<Widget>[
+          const SizedBox(width: 8),
+          Tooltip(
+            message: 'Import a DXF drawing',
+            child: IconButton.outlined(
+              key: const ValueKey<String>('import-dxf'),
+              onPressed: onImportDxf,
+              icon: const Icon(Icons.upload_file_outlined),
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Tooltip(
-          message: 'Clear the whole plan',
-          child: IconButton.outlined(
-            onPressed: controller.plan.isEmpty ? null : controller.clearPlan,
-            icon: const Icon(Icons.layers_clear_outlined),
+          const SizedBox(width: 8),
+          Tooltip(
+            message: 'Delete selection',
+            child: IconButton.outlined(
+              onPressed:
+                  controller.selectedRoom == null &&
+                      controller.selectedZone == null
+                  ? null
+                  : controller.deleteSelection,
+              icon: const Icon(Icons.delete_outline),
+            ),
           ),
-        ),
+          const SizedBox(width: 8),
+          Tooltip(
+            message: 'Clear the whole plan',
+            child: IconButton.outlined(
+              onPressed: controller.plan.isEmpty ? null : controller.clearPlan,
+              icon: const Icon(Icons.layers_clear_outlined),
+            ),
+          ),
+        ],
       ],
+    );
+  }
+}
+
+/// Replaces the drawing tools for viewers: what they may do, stated plainly.
+class _ReadOnlyToolbar extends StatelessWidget {
+  const _ReadOnlyToolbar({required this.role});
+
+  final ProjectRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            Icons.visibility_outlined,
+            size: 18,
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '${role.label} access — tap a room to inspect it. '
+              'Drawing, importing and saving need editor rights.',
+              key: const ValueKey<String>('read-only-toolbar'),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -438,15 +536,12 @@ class _PlanToolbar extends StatelessWidget {
                     PlanTool.window => 'Window',
                     PlanTool.zone => 'Site area',
                   }),
-                  avatar: Icon(
-                    switch (tool) {
-                      PlanTool.room => Icons.crop_square,
-                      PlanTool.door => Icons.door_front_door_outlined,
-                      PlanTool.window => Icons.window_outlined,
-                      PlanTool.zone => Icons.park_outlined,
-                    },
-                    size: 16,
-                  ),
+                  avatar: Icon(switch (tool) {
+                    PlanTool.room => Icons.crop_square,
+                    PlanTool.door => Icons.door_front_door_outlined,
+                    PlanTool.window => Icons.window_outlined,
+                    PlanTool.zone => Icons.park_outlined,
+                  }, size: 16),
                   selected: controller.tool == tool,
                   onSelected: (_) => controller.setTool(tool),
                 ),
@@ -455,9 +550,10 @@ class _PlanToolbar extends StatelessWidget {
                 switch (controller.tool) {
                   PlanTool.room =>
                     'Drag a room to move it, a corner to resize it.',
-                  PlanTool.zone => 'Drag to place the entrance, garden or drive.',
-                  PlanTool.door || PlanTool.window =>
-                    'Select a room, then pick a wall.',
+                  PlanTool.zone =>
+                    'Drag to place the entrance, garden or drive.',
+                  PlanTool.door ||
+                  PlanTool.window => 'Select a room, then pick a wall.',
                 },
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
@@ -513,15 +609,12 @@ class _PlanToolbar extends StatelessWidget {
                   ActionChip(
                     key: ValueKey<String>('wall-${side.name}'),
                     label: Text(side.label),
-                    avatar: Icon(
-                      switch (side) {
-                        WallSide.north => Icons.arrow_upward,
-                        WallSide.east => Icons.arrow_forward,
-                        WallSide.south => Icons.arrow_downward,
-                        WallSide.west => Icons.arrow_back,
-                      },
-                      size: 16,
-                    ),
+                    avatar: Icon(switch (side) {
+                      WallSide.north => Icons.arrow_upward,
+                      WallSide.east => Icons.arrow_forward,
+                      WallSide.south => Icons.arrow_downward,
+                      WallSide.west => Icons.arrow_back,
+                    }, size: 16),
                     onPressed: controller.selectedRoom == null
                         ? null
                         : () => controller.addOpening(side),
@@ -559,7 +652,8 @@ class _Centered extends StatelessWidget {
             icon: icon,
             title: title,
             message: message,
-            action: action ??
+            action:
+                action ??
                 FilledButton.tonal(
                   onPressed: () => context.go(RoutePaths.projects),
                   child: const Text('Back to projects'),

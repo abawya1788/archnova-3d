@@ -16,6 +16,7 @@ class RulesPanel extends StatelessWidget {
     required this.saving,
     required this.onSave,
     required this.onReset,
+    this.canEdit = true,
   });
 
   final FloorPlanController controller;
@@ -23,6 +24,9 @@ class RulesPanel extends StatelessWidget {
   final bool saving;
   final VoidCallback onSave;
   final VoidCallback onReset;
+
+  /// Viewers see the same checks and areas but cannot save or discard.
+  final bool canEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +45,10 @@ class RulesPanel extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text('Building rules', style: theme.textTheme.titleMedium),
+                child: Text(
+                  'Building rules',
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
               if (controller.errorCount > 0)
                 StatusPill(
@@ -71,14 +78,8 @@ class RulesPanel extends StatelessWidget {
                 label: 'Built',
                 value: Formatters.area(controller.plan.builtArea),
               ),
-              _Metric(
-                label: 'Coverage',
-                value: '${(coverage * 100).round()}%',
-              ),
-              _Metric(
-                label: 'Warnings',
-                value: '${controller.warningCount}',
-              ),
+              _Metric(label: 'Coverage', value: '${(coverage * 100).round()}%'),
+              _Metric(label: 'Warnings', value: '${controller.warningCount}'),
             ],
           ),
           const SizedBox(height: 14),
@@ -119,47 +120,73 @@ class RulesPanel extends StatelessWidget {
             ),
             const SizedBox(height: 10),
           ],
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: controller.canSave && !saving ? onSave : null,
-              icon: saving
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save_outlined),
-              label: Text(
-                controller.canSave
-                    ? 'Save floor plan'
-                    : 'Fix blocking issues to save',
+          if (!canEdit) ...<Widget>[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.4,
+                ),
+                borderRadius: BorderRadius.circular(12),
               ),
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.visibility_outlined, size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Read-only: you can inspect the plan and export it, but '
+                      'only editors and the owner can save changes.',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: controller.isDirty && !saving ? onReset : null,
-                  icon: const Icon(Icons.undo, size: 18),
-                  label: const Text('Discard changes'),
+          ] else ...<Widget>[
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: controller.canSave && !saving ? onSave : null,
+                icon: saving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(
+                  controller.canSave
+                      ? 'Save floor plan'
+                      : 'Fix blocking issues to save',
+                ),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
               ),
-              if (controller.isDirty)
-                Text(
-                  'Unsaved',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: const Color(0xFFF5A524),
-                    fontWeight: FontWeight.w600,
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: controller.isDirty && !saving ? onReset : null,
+                    icon: const Icon(Icons.undo, size: 18),
+                    label: const Text('Discard changes'),
                   ),
                 ),
-            ],
-          ),
+                if (controller.isDirty)
+                  Text(
+                    'Unsaved',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: const Color(0xFFF5A524),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -204,11 +231,7 @@ class _Metric extends StatelessWidget {
 }
 
 class _Hint extends StatelessWidget {
-  const _Hint({
-    required this.icon,
-    required this.color,
-    required this.message,
-  });
+  const _Hint({required this.icon, required this.color, required this.message});
 
   final IconData icon;
   final Color color;

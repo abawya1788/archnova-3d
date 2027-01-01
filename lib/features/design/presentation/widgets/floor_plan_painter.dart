@@ -1,23 +1,26 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show setEquals;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/geometry/plot_geometry.dart';
 import '../../domain/entities/floor_plan.dart';
 import '../../domain/entities/room.dart';
 import '../../domain/entities/site_zone.dart';
+import 'plan_grid.dart';
 import 'plan_view.dart';
 
 /// Stable colour per room use, shared by the canvas and the toolbar chips.
 Color roomKindColor(RoomKind kind) => switch (kind) {
-      RoomKind.living => const Color(0xFF3C7BFF),
-      RoomKind.bedroom => const Color(0xFF7A5CFF),
-      RoomKind.kitchen => const Color(0xFFF5A524),
-      RoomKind.bathroom => const Color(0xFF16C7A8),
-      RoomKind.office => const Color(0xFF4E8CFF),
-      RoomKind.garage => const Color(0xFF8896AB),
-      RoomKind.corridor => const Color(0xFF8A93A3),
-    };
+  RoomKind.living => const Color(0xFF3C7BFF),
+  RoomKind.bedroom => const Color(0xFF7A5CFF),
+  RoomKind.kitchen => const Color(0xFFF5A524),
+  RoomKind.bathroom => const Color(0xFF16C7A8),
+  RoomKind.office => const Color(0xFF4E8CFF),
+  RoomKind.garage => const Color(0xFF8896AB),
+  RoomKind.corridor => const Color(0xFF8A93A3),
+};
 
 /// Draws the land boundary, the rooms on top if it, their walls, doors and
 /// windows, the current drag and the selection/validation highlights.
@@ -100,47 +103,69 @@ class FloorPlanPainter extends CustomPainter {
     }
   }
 
+  /// Two batched paths (minor and major) instead of one draw call per line:
+  /// the grid is the one part of the plan that scales with plot size.
   void _paintGrid(Canvas canvas, Size size) {
     if (!showGrid) return;
-
-    final double step = view.scale >= 12 ? 1 : (view.scale >= 6 ? 2 : 5);
-    final Paint minor = Paint()
-      ..color = outline.withValues(alpha: 0.35)
-      ..strokeWidth = 0.7;
-    final Paint major = Paint()
-      ..color = outline.withValues(alpha: 0.65)
-      ..strokeWidth = 1;
-
     final PlotBounds bounds = PlotBounds.of(corners);
-    final double startX = (bounds.minX / step).floorToDouble() * step;
-    final double startY = (bounds.minY / step).floorToDouble() * step;
+    if (bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY) return;
 
-    for (double x = startX; x <= bounds.maxX + step; x += step) {
+    final PlanGrid grid = PlanGrid.forView(
+      bounds: bounds,
+      pxPerMetre: view.scale,
+    );
+
+    final double top = view.originY + bounds.minY * view.scale;
+    final double bottom = view.originY + bounds.maxY * view.scale;
+    final double left = view.originX + bounds.minX * view.scale;
+    final double right = view.originX + bounds.maxX * view.scale;
+
+    final Path minor = Path();
+    for (final double x in grid.minorX) {
       final double px = view.originX + x * view.scale;
-      final bool isMajor = (x / (step * 5)).roundToDouble() * step * 5 == x;
-      canvas.drawLine(
-        Offset(px, view.originY + bounds.minY * view.scale),
-        Offset(px, view.originY + bounds.maxY * view.scale),
-        isMajor ? major : minor,
-      );
+      minor
+        ..moveTo(px, top)
+        ..lineTo(px, bottom);
     }
-    for (double y = startY; y <= bounds.maxY + step; y += step) {
+    for (final double y in grid.minorY) {
       final double py = view.originY + y * view.scale;
-      final bool isMajor = (y / (step * 5)).roundToDouble() * step * 5 == y;
-      canvas.drawLine(
-        Offset(view.originX + bounds.minX * view.scale, py),
-        Offset(view.originX + bounds.maxX * view.scale, py),
-        isMajor ? major : minor,
-      );
+      minor
+        ..moveTo(left, py)
+        ..lineTo(right, py);
     }
+
+    final Path major = Path();
+    for (final double x in grid.majorX) {
+      final double px = view.originX + x * view.scale;
+      major
+        ..moveTo(px, top)
+        ..lineTo(px, bottom);
+    }
+    for (final double y in grid.majorY) {
+      final double py = view.originY + y * view.scale;
+      major
+        ..moveTo(left, py)
+        ..lineTo(right, py);
+    }
+
+    canvas
+      ..drawPath(
+        minor,
+        Paint()
+          ..color = outline.withValues(alpha: 0.28)
+          ..strokeWidth = 0.7,
+      )
+      ..drawPath(
+        major,
+        Paint()
+          ..color = outline.withValues(alpha: 0.6)
+          ..strokeWidth = 1,
+      );
   }
 
   void _paintLand(Canvas canvas) {
     final Path path = view.landPath;
-    canvas.drawPath(
-      path,
-      Paint()..color = primary.withValues(alpha: 0.06),
-    );
+    canvas.drawPath(path, Paint()..color = primary.withValues(alpha: 0.06));
     canvas.drawPath(
       path,
       Paint()
@@ -207,7 +232,9 @@ class FloorPlanPainter extends CustomPainter {
         ..strokeCap = StrokeCap.butt;
 
       if (opening.side.togglesWidth) {
-        final double y = opening.side == WallSide.north ? rect.top : rect.bottom;
+        final double y = opening.side == WallSide.north
+            ? rect.top
+            : rect.bottom;
         canvas.drawLine(Offset(gap.left, y), Offset(gap.right, y), eraser);
         canvas.drawLine(
           Offset(gap.left, y),
@@ -258,7 +285,9 @@ class FloorPlanPainter extends CustomPainter {
       } else {
         // Windows read as a thin double line across the wall.
         if (opening.side.togglesWidth) {
-          final double y = opening.side == WallSide.north ? rect.top : rect.bottom;
+          final double y = opening.side == WallSide.north
+              ? rect.top
+              : rect.bottom;
           for (final double offset in <double>[-1.8, 1.8]) {
             canvas.drawLine(
               Offset(gap.left, y + offset),
@@ -267,7 +296,9 @@ class FloorPlanPainter extends CustomPainter {
             );
           }
         } else {
-          final double x = opening.side == WallSide.west ? rect.left : rect.right;
+          final double x = opening.side == WallSide.west
+              ? rect.left
+              : rect.right;
           for (final double offset in <double>[-1.8, 1.8]) {
             canvas.drawLine(
               Offset(x + offset, gap.top),
@@ -285,7 +316,12 @@ class FloorPlanPainter extends CustomPainter {
     final double length = view.lengthToPx(opening.width);
     return switch (opening.side) {
       WallSide.north => Rect.fromLTWH(rect.left + start, rect.top, length, 0),
-      WallSide.south => Rect.fromLTWH(rect.left + start, rect.bottom, length, 0),
+      WallSide.south => Rect.fromLTWH(
+        rect.left + start,
+        rect.bottom,
+        length,
+        0,
+      ),
       WallSide.west => Rect.fromLTWH(rect.left, rect.top + start, 0, length),
       WallSide.east => Rect.fromLTWH(rect.right, rect.top + start, 0, length),
     };
@@ -340,15 +376,13 @@ class FloorPlanPainter extends CustomPainter {
       ..color = primary.withValues(alpha: 0.9);
 
     canvas.drawRect(draft, dash);
-    canvas.drawRect(
-      draft,
-      Paint()..color = primary.withValues(alpha: 0.12),
-    );
+    canvas.drawRect(draft, Paint()..color = primary.withValues(alpha: 0.12));
 
     final TextPainter label = TextPainter(
       textDirection: TextDirection.ltr,
       text: TextSpan(
-        text: '${(draft.width / view.scale).toStringAsFixed(1)} × '
+        text:
+            '${(draft.width / view.scale).toStringAsFixed(1)} × '
             '${(draft.height / view.scale).toStringAsFixed(1)} m',
         style: TextStyle(
           color: labelColor,
@@ -380,11 +414,21 @@ class FloorPlanPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant FloorPlanPainter old) {
+    // Comparing the error set by content, not by length: swapping which room is
+    // broken must repaint too.
     return old.plan != plan ||
         old.selectedRoomId != selectedRoomId ||
+        old.selectedZoneId != selectedZoneId ||
         old.draftRect != draftRect ||
-        old.errorRoomIds.length != errorRoomIds.length ||
+        !setEquals(old.errorRoomIds, errorRoomIds) ||
+        old.corners != corners ||
+        old.showGrid != showGrid ||
         old.surface != surface ||
-        old.view.size != view.size;
+        old.outline != outline ||
+        old.primary != primary ||
+        old.danger != danger ||
+        old.labelColor != labelColor ||
+        old.view.size != view.size ||
+        old.view.scale != view.scale;
   }
 }

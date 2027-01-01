@@ -5,16 +5,16 @@ Cross-platform land-planning and architectural design app built with Flutter.
 ArchNova 3D walks a user from **land boundary → layout → room design → 3D preview**,
 on web, Android, iOS and desktop from a single codebase.
 
-> **Status: Sprint 8 — CAD export and Arabic plans.**
-> Any draft plan now leaves the app two ways: an A4 PDF sheet and an AutoCAD
-> R12 DXF drawing with `WALLS`, `DOORS`, `WINDOWS`, `ROOMS` and `SITE` layers in
-> metres. Exported sheets carry their Arabic names too — Noto Naskh Arabic is
-> embedded and the text is shaped and reordered before it is drawn. Builds
-> without Supabase credentials keep using the bundled engine, offline.
+> **Status: Sprint 9 — DXF import, team sharing and large plots.**
+> Plans now travel both ways: an AutoCAD R12 drawing exported in Sprint 8 can be
+> read back into the room designer, checked against the building rules and
+> applied to the land. Projects are shared with owners, editors and viewers —
+> viewers get the full designer read-only — and the canvas, the rule engine and
+> the 3D view stay smooth on plots measured in kilometres.
 
 ![AI layout assistant proposal](docs/screenshots/27-ai-assistant-proposal.png)
 
-## Sprint 1 to 8 scope
+## Sprint 1 to 9 scope
 
 | Area | What is implemented |
 | --- | --- |
@@ -36,6 +36,9 @@ on web, Android, iOS and desktop from a single codebase.
 | **Cost estimate** (Sprint 6) | Itemised budget (structure, finishes, doors, windows, outdoor works, contingency) with Economy / Standard / Premium rates, repriced instantly |
 | **DXF export** (Sprint 8) | AutoCAD R12 ASCII drawing in metres with `WALLS`, `DOORS`, `WINDOWS`, `ROOMS` and `SITE` layers: wall faces broken at openings, door leaf + swing arc, window glass lines, room and plot labels |
 | **Arabic plans** (Sprint 8) | Arabic project, owner and room names print properly: Noto Naskh Arabic is embedded in the PDF, letters are joined into their positional forms and the line is reordered for right-to-left reading |
+| **DXF import** (Sprint 9) | Reads an AutoCAD R12 drawing back into the draft: `LINE`/`POLYLINE`/`LWPOLYLINE`/`ARC`/`TEXT`, mm or m units, rooms from closed polylines, doors and windows from arcs on walls, far-from-origin drawings re-anchored to the land corner, then the usual rule check before it is applied |
+| **Team workspaces** (Sprint 9) | Owner / editor / viewer per project, invite by email with duplicate and workspace-limit checks, role changes and removals; viewers keep the whole designer and exports but every mutating control is disabled |
+| **Large plots** (Sprint 9) | Adaptive grid on a 1-2-5 ladder with a hard line budget drawn in two batched paths, sweep-based overlap detection, repaint-only-when-visible-changes, cached 3D extrusion |
 
 | Land editor (dimensions) | Land editor (drawn polygon) |
 | --- | --- |
@@ -612,6 +615,94 @@ Details that matter when a CAD user opens the file:
 - Text follows the DXF R12 rule that it is ASCII, so Arabic names are dropped
   from the CAD text labels; the PDF is the sheet that carries them.
 
+## DXF import (Sprint 9)
+
+![Imported drawing in the room designer](docs/screenshots/40-dxf-import-applied.png)
+
+*The bundled `docs/samples/villa-rosa.dxf` imported into a 32 × 45 m plot: three
+rooms, a garden and an entrance zone, three doors and four windows, 71.5 m²
+built — and the rule panel already says *No rule violations*.*
+
+The **import button** in the designer header (next to *Export DXF*) opens a
+sheet with three ways in: pick a `.dxf` file (`file_picker`, data in memory so
+the web build works too), paste DXF text, or load the bundled sample.
+
+| Import sheet, sample analysed | A file that is not a DXF |
+| --- | --- |
+| ![Import sheet](docs/screenshots/39-dxf-import-sample.png) | ![Invalid DXF](docs/screenshots/41-dxf-import-invalid.png) |
+
+| Step | Where |
+| --- | --- |
+| Parse group-code pairs into sections and entities | `lib/features/export/domain/plan_dxf_reader.dart` |
+| Entities → `FloorPlan`, units, placement, rule check | `lib/features/export/data/dxf_import_service.dart` |
+| Review sheet with live stats and violations | `lib/features/design/presentation/widgets/dxf_import_sheet.dart` |
+| Draft swap on *Import* (nothing saved until *Save floor plan*) | `FloorPlanController.loadImported` |
+
+What the reader understands, and what it deliberately ignores:
+
+- `LINE` (walls), `POLYLINE` / `VERTEX` / `LWPOLYLINE` (rooms when closed, zones
+  on a site layer), `ARC` (door swing or window arc on a wall), `TEXT`
+  (room and zone labels). `SEQEND` records and unknown entity types are skipped
+  and reported as a note instead of failing the import.
+- **Units**: `$INSUNITS = 4` (mm) is divided by 1000; anything else is metres,
+  matching what the exporter writes.
+- **Placement**: a drawing whose coordinates sit far from the origin is
+  translated so its bounding box starts at the land corner — a CAD file in
+  millimetres at (120000, 48000) still lands on the plot.
+- Doors and windows are derived from arcs whose centre sits on a wall; the arc
+  radius becomes the opening width. Missing openings are then added by the
+  rule checker as warnings, not errors.
+- Every imported room is validated with `BuildingRules.validate` before the
+  *Import N rooms* button enables: blocking errors keep it disabled, warnings
+  are listed in amber.
+
+## Team workspaces (Sprint 9)
+
+| Team sheet on desktop | Team sheet on a phone |
+| --- | --- |
+| ![Team sheet](docs/screenshots/37-team-sheet-invited.png) | ![Team sheet mobile](docs/screenshots/43-team-sheet-mobile.png) |
+
+| Role | Can do |
+| --- | --- |
+| Owner | Everything, including inviting, re-roling and removing collaborators |
+| Editor | Draw, import, run the AI assistant and save the plan |
+| Viewer | Inspect the plan, the rule panel, the 3D view and every export; nothing that changes it |
+
+- The project detail page carries a **Team & sharing** card with the signed-in
+  account's role and the people on the project; the sheet behind *Share project*
+  invites by email, re-roles and removes.
+- `lib/features/team/domain/team_rules.dart` holds the rules both the UI and the
+  repository enforce: valid address, no duplicate, no second owner, eight people
+  per project, the owner cannot be removed, the last owner cannot be demoted.
+- The designer asks `myProjectRoleProvider` for the role: a viewer gets a
+  read-only toolbar, no import, AI or delete buttons, and the rule panel replaces
+  *Save floor plan* with an explanation. Exports and the 2D/3D switch stay live.
+- Nothing is persisted yet: `MockTeamRepository` seeds the demo projects with a
+  believable team and keeps changes in memory for the session. An unlisted
+  address is treated as the owner, because an account only sees a project it
+  created. The Supabase version will read `project_members` rows and send
+  invitation emails through an Edge Function.
+
+## Large plots (Sprint 9)
+
+A 5,000 × 5,000 m plot at the smallest zoom used to ask the grid for hundreds of
+thousands of 0.25 m lines, and the rule engine compared every room with every
+other room. Both are bounded now:
+
+- `lib/features/design/presentation/widgets/plan_grid.dart` picks the smallest
+  1-2-5 ladder step (0.25 m … 1,000 m) whose on-screen spacing stays at least
+  9 px, caps each axis at 90 lines, marks every fifth line major and paints all
+  of them as **two** paths — the grid is one draw call per pen, not per line.
+- Overlap detection sorts rooms by left edge and stops the inner loop at the
+  first room that starts past the current one, so a 200-room import costs
+  hundreds of comparisons instead of 40,000 — same violations, same order.
+- `FloorPlanPainter.shouldRepaint` compares the error set by content (not count),
+  the selected zone, the terrace corners, the theme colours and the zoom.
+- The 3D view caches its extrusion keyed by `FloorPlan` (which compares by
+  value), so orbiting and zooming no longer re-extrude the building.
+- `test/performance_test.dart` pins the grid budget at six zoom levels, the
+  200-room sweep, the repaint conditions and a 200-room canvas render.
+
 ## Demo accounts (mock builds only)
 
 Mock builds (`flutter run` without `--dart-define-from-file=.env`) keep the auth
@@ -646,7 +737,7 @@ sign in. Sessions persist across reloads.
 
 ```bash
 flutter analyze     # zero issues expected
-flutter test        # 193 tests: geometry, mapping, editors, rules, 3D, billing, AI, PDF, DXF, Arabic
+flutter test        # 236 tests: geometry, mapping, editors, rules, 3D, billing, AI, PDF, DXF in and out, Arabic, team, performance
 ```
 
 Coverage highlights:
@@ -660,6 +751,16 @@ Coverage highlights:
 - `test/floor_plan_rules_test.dart` — every building rule: outside the boundary,
   setback, minimum size, overlap, door/window envelopes, openings off the wall or
   overlapping, coverage warnings, polygon land with a notch, JSON round-trip.
+- `test/plan_dxf_import_test.dart` — writer → reader round trip (rooms, zones,
+  doors, windows, metres), a millimetre drawing, an `LWPOLYLINE` room, a drawing
+  far from the origin, and non-DXF text.
+- `test/dxf_import_sheet_test.dart` — the bundled sample analyses, shows stats
+  and imports into the draft; garbage keeps the import button disabled.
+- `test/team_test.dart` — sharing rules (address, duplicates, second owner,
+  workspace limit, last owner), the mock repository, role resolution per
+  address, and the sheet for an owner (invite, duplicate error) and a viewer.
+- `test/performance_test.dart` — grid step and line budget across six zooms,
+  sweep overlap results in plan order, repaint conditions, 200-room canvas.
 - `test/plan_dxf_test.dart` — the DXF is parsed back group-code by group-code:
   R12 header and units, the five layers, the land boundary in metres, wall faces
   that stop at each opening, the door swing arc (radius = width, 90° sweep) and
@@ -743,8 +844,12 @@ Both migrations were additionally verified against a real PostgreSQL instance:
    circulation, PDF plan export.~~ ✅
 5. ~~**Sprint 8 — CAD export and Arabic plans:** AutoCAD R12 DXF with layer
    split, embedded Noto Naskh Arabic with shaping and right-to-left ordering.~~ ✅
-6. **Sprint 9 — collaboration and polish:** team workspaces, password reset,
-   performance pass on large plots, DXF round-trip import.
+6. ~~**Sprint 9 — collaboration and polish:** team workspaces with owner /
+   editor / viewer roles, DXF round-trip import, performance pass on large
+   plots.~~ ✅
+7. **Sprint 10 — subscriptions and persistence:** real `project_members` table
+   with RLS and invitation emails, password reset, per-seat limits on the paid
+   tiers, and offline sync of unsaved drafts.
 
 ## Project conventions
 

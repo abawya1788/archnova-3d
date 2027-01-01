@@ -406,6 +406,19 @@ class FloorPlanController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Replaces the draft with an imported plan, keeping the stored one intact so
+  /// the import can still be discarded with Reset.
+  void loadImported(FloorPlan imported) {
+    _plan = imported;
+    _selectedRoomId = null;
+    _selectedZoneId = null;
+    _lastMessage = imported.isEmpty
+        ? null
+        : 'Imported ${imported.count} rooms and ${imported.zoneCount} outdoor '
+            'areas. Save the plan to keep them.';
+    notifyListeners();
+  }
+
   /// Marks the current draft as the stored plan, after a successful save.
   void markSaved(FloorPlan saved) {
     _plan = saved;
