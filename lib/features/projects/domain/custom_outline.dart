@@ -16,6 +16,15 @@ enum CompassSide {
   /// Compact label shown on the direction picker.
   final String shortLabel;
 
+  /// Arabic initial for the direction picker, so the compass row reads
+  /// ش/ق/ج/غ instead of N/E/S/W in an Arabic interface.
+  String get arabicShortLabel => switch (this) {
+    CompassSide.north => 'ش',
+    CompassSide.east => 'ق',
+    CompassSide.south => 'ج',
+    CompassSide.west => 'غ',
+  };
+
   String get label => switch (this) {
     CompassSide.north => 'North',
     CompassSide.east => 'East',

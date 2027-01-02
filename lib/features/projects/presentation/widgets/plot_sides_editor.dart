@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_text.dart';
 import '../../domain/custom_outline.dart';
@@ -228,7 +229,11 @@ class _SideRow extends StatelessWidget {
         for (final CompassSide side in CompassSide.values)
           ButtonSegment<CompassSide>(
             value: side,
-            label: AppText(side.shortLabel),
+            label: AppText(
+              AppLocalizations.of(context).language.isArabic
+                  ? side.arabicShortLabel
+                  : side.shortLabel,
+            ),
             tooltip: context.tr(side.label),
           ),
       ],
@@ -290,7 +295,7 @@ class _GapPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: AppText(
-        'Gap {0} m',
+        'Gap ${Formatters.grouped(gapMeters, decimals: 2)} m',
         style: Theme.of(context).textTheme.labelSmall
             ?.copyWith(color: AppColors.amber, fontWeight: FontWeight.w600),
       ),

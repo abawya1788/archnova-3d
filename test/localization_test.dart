@@ -39,6 +39,13 @@ void main() {
       expect(arabic.translate('96 m²'), '96 م²');
     });
 
+    test('fills a measured gap into its template', () {
+      // Regression: the sides editor once rendered the raw "Gap {0} m" key.
+      expect(arabic.translate('Gap 3.20 m'), 'الفارق 3.20 م');
+      expect(arabic.translate('1 kitchen'), 'مطبخ واحد');
+      expect(arabic.translate('5 bedrooms'), '5 غرف نوم');
+    });
+
     test('prefers the most specific template', () {
       expect(arabic.translate('2.8 m walls · 3 rooms'), 'جدران 2.8 م · 3 غرف');
       expect(
