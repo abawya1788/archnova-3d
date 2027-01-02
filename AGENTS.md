@@ -505,3 +505,54 @@ for that token even though the repo exists.
     *Viewer*);
   - downloads: `page.on("download", …)` catches both the PDF (via
     `Printing.sharePdf`) and the DXF blob.
+
+## Survey input (Sprint 12)
+
+- `lib/features/projects/domain/survey_outline.dart` is the whole survey model:
+  `SurveySide` (compass direction, length, optional deviation) →
+  `SurveyOutline.build`, or `SurveyOutline.fromCoordinates` for an X/Y table.
+  Both return a `SurveyResult` with the closed corners, area, perimeter,
+  interior angles and the axis totals.
+- `SurveyOutline.lShapeExample()` (244 m² / 70 m / one 270° corner) is used by
+  the editor's *Load the L-shaped example* button and by the tests; keep it
+  closed when editing it, tests assert the closure.
+- A closure failure is reported twice. `error` is the finished English
+  sentence; `errorKey` + `errorValues` hold the same sentence as a dictionary
+  template with `{0}`, `{1}` … placeholders, and
+  `result.localisedError(context.tr)` fills them in. Domain code must never
+  build only the English sentence, or the Arabic screen falls back to English
+  (this is how the north/south message used to leak).
+- `LandInputMode.survey` is wired in `new_project_page.dart`; `_landHint` now
+  takes a `BuildContext` because the survey diagnosis needs `context.tr`.
+  `{0}`-style dictionary entries need `.replaceAll` at the call site —
+  `context.tr` only maps whole keys, it takes no arguments.
+- `plot_polygon_editor.dart` draws a label per side (`sideLabels`) and a tap
+  within ~14 px of an edge opens *Side n · exact length*; the far corner slides
+  along that side, so the neighbouring side and the area change too.
+
+### Canvas taps and the semantics overlay
+
+Drawing a polygon in a Playwright walk needs a page where the semantics tree
+was **never** switched on: with `flt-semantics` active, every mouse click on
+the drawing surface lands on the canvas centre instead of the click point
+(one corner, wherever you click). `tool/e2e_sprint12.py` therefore runs two
+pages — part A drives the survey table through the semantics tree, part B signs
+in and draws with blind desktop coordinates (1440 × 1000: email `y=406`,
+password `y=499`, *Sign in* `y=600`, *Start planning* `(410, 427)`,
+*Draw polygon* `(806, 559)`) and only switches semantics on afterwards to read
+the result back.
+
+- `page.locator("flt-semantics-placeholder").click()` is refused ("outside of
+  the viewport"); use
+  `page.evaluate("() => document.querySelector('flt-semantics-placeholder')?.click()")`.
+- Tooltip-wrapped buttons (`LanguageButton`, the page back arrow) sit in an
+  outer `flt-semantics` node with `pointer-events: none` that carries the
+  tooltip as its `aria-label`; the clickable node is the inner
+  `role="button"`. Query with `get_by_role("button", name=…)` and skip nodes
+  whose computed `pointer-events` is `none`, or the click never becomes
+  actionable.
+- Header buttons live at `y ≈ 6` on the compact pages and `y ≈ 28` on the
+  dashboard, so an `y > 40` filter silently drops them.
+- Flutter re-creates the `<input>` element when a field gains focus; handle
+  lists go stale mid-form. Re-query the inputs, keep their centre coordinates
+  and `page.mouse.click(x, y)` before `keyboard.insert_text`.

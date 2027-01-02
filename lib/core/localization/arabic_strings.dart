@@ -37,7 +37,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'Lay out the house, garden and entrance': 'وزّع المنزل والحديقة والمدخل',
   'Design rooms with structural rules': 'صمّم الغرف وفق القواعد الإنشائية',
   'Walk through the result in 3D': 'تجوّل في النتيجة ثلاثية الأبعاد',
-  'Sprint 11 · Live Supabase data': 'المرحلة 11 · بيانات حقيقية على Supabase',
+  'Sprint 12 · Precise survey input': 'المرحلة 12 · إدخال هندسي دقيق للحدود',
 
   // ---------------------------------------------------------------- auth
   'Welcome back': 'مرحباً بعودتك',
@@ -98,8 +98,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'Start by defining a plot of land — dimensions are enough to get going.':
       'ابدأ بتحديد قطعة أرض — تكفي الأبعاد للبدء.',
   'Create your first project': 'أنشئ مشروعك الأول',
-  'Sprint 11 · mock workspace data': 'المرحلة 11 · بيانات تجريبية لمساحة العمل',
-  'Sprint 11 · synced with Supabase': 'المرحلة 11 · متزامن مع Supabase',
+  'Sprint 12 · mock workspace data': 'المرحلة 12 · بيانات تجريبية لمساحة العمل',
+  'Sprint 12 · synced with Supabase': 'المرحلة 12 · متزامن مع Supabase',
   'New Project': 'مشروع جديد',
   'Define your plot by dimensions or draw it on the map, and let ArchNova calculate the buildable area.': 'حدّد قطعتك بالأبعاد أو ارسمها على الخريطة، ودع ArchNova يحسب مساحة البناء.',
   'Start planning': 'ابدأ التخطيط',
@@ -150,6 +150,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'Every ArchNova project starts with a boundary. Save it once and the room designer, layout and 3D preview unlock.': 'يبدأ كل مشروع في ArchNova بحدود. احفظها مرة واحدة ليُفتح مصمم الغرف والتخطيط والمعاينة ثلاثية الأبعاد.',
   'Project details': 'تفاصيل المشروع',
   'Name it so you can find it later.': 'أسمِه لتجده لاحقاً.',
+  'Required — exact dimensions, a survey with bearings and angles, or a boundary traced corner by corner.':
+      'مطلوب — أبعاد دقيقة، أو مسح بالاتجاهات والزوايا، أو حدود مرسومة زاوية بزاوية.',
   'Project name': 'اسم المشروع',
   'Name': 'الاسم',
   'Location (optional)': 'الموقع (اختياري)',
@@ -481,6 +483,56 @@ const Map<String, String> kArabicStrings = <String, String>{
   'Enter the length of each side and the direction it runs, starting from the north-west corner. The outline must come back to where it started.': 'أدخل طول كل ضلع والاتجاه الذي يمتد فيه، بدءاً من الزاوية الشمالية الغربية. يجب أن تعود الحدود إلى نقطة البداية.',
   'Enter the land dimensions direction by direction — the polygon closes when north matches south and east matches west.': 'أدخل أبعاد الأرض اتجاهاً باتجاه — يُغلق المضلع عندما يتساوى الشمال مع الجنوب والشرق مع الغرب.',
 
+  // ------------------------------------------------- precise survey (Sprint 12)
+  'Precise survey': 'إدخال هندسي دقيق',
+  'Sides & bearings': 'الأضلاع والاتجاهات',
+  'Coordinates': 'الإحداثيات',
+  'Load the L-shaped example': 'تحميل مثال الأرض على شكل L',
+  'Add corner': 'إضافة زاوية',
+  'Remove corner': 'حذف الزاوية',
+  'Close the loop': 'إغلاق المسار',
+  'Closing gap': 'فارق الإغلاق',
+  'Closure': 'حالة الإغلاق',
+  'Closed': 'مغلق',
+  'Open': 'غير مغلق',
+  'Corner angles': 'زوايا الأرض',
+  'Deviation': 'زاوية الانحراف',
+  'X (east)': 'س (شرق)',
+  'Y (north)': 'ص (شمال)',
+  'first peg': 'أول نقطة',
+  'closing row': 'سطر الإغلاق',
+  'Apply': 'تطبيق',
+  'Side {0} · exact length': 'الضلع {0} · الطول الدقيق',
+  'Side {0} is now {1} m · {2} m² · closed':
+      'الضلع {0} أصبح {1} م · {2} م² · مغلق',
+  'Angles add up to {0}° · (n−2)×180° = {1}°':
+      'مجموع الزوايا {0}° · (n−2)×180° = {1}°',
+  'Drag to trace · tap a corner': 'اسحب للتتبع · انقر لإضافة زاوية',
+  'Drag to trace · tap a corner · tap a side to type its exact length':
+      'اسحب للتتبع · انقر لإضافة زاوية · انقر على ضلع لكتابة طوله الدقيق',
+  'Survey the boundary the way the deed writes it. Walk the sides in order, add a deviation angle when a side leans off the compass, and watch the closing gap: it has to reach 0.00 m (1 cm tolerance) before the boundary can be saved.': 'امسح الحدود كما تُكتب في الصك: سِر على الأضلاع بالترتيب، وأضف زاوية الانحراف عندما يميل الضلع عن الاتجاه الأصلي، وراقب فارق الإغلاق — يجب أن يصل إلى 0.00 م (بسماحية 1 سم) قبل حفظ الحدود.',
+  'List every corner as X (east) and Y (north), starting at the first peg, then repeat the first corner on the last row to close the loop.': 'أدخل كل زاوية بإحداثي س (شرق) وص (شمال) بدءاً من أول نقطة، ثم أعد كتابة أول نقطة في السطر الأخير لإغلاق المسار.',
+  'Type the surveyed length. The far corner slides along this side, the shape and the area are recalculated, and the outline has to stay closed.': 'اكتب الطول المرفوع. تنتقل الزاوية البعيدة على امتداد هذا الضلع، ويُعاد حساب الشكل والمساحة، ويجب أن تبقى الحدود مغلقة.',
+  'That length pushes the corner outside the drawing area.':
+      'هذا الطول يخرج بالزاوية خارج مساحة الرسم.',
+  'That length breaks the boundary. Check the outline.':
+      'هذا الطول يفسد الحدود. تحقق من الشكل.',
+  'Enter a length greater than zero.': 'أدخل طولاً أكبر من صفر.',
+  'Add at least three corners.': 'أضف ثلاث زوايا على الأقل.',
+  'A boundary can have at most 12 corners.': 'الحد الأقصى للحدود 12 زاوية.',
+  'The boundary needs at least three real corners.':
+      'تحتاج الحدود إلى ثلاث زوايا حقيقية على الأقل.',
+  'A deviation angle must stay between 0° and 89.99°.':
+      'زاوية الانحراف يجب أن تكون بين 0° و89.99°.',
+  'The north sides add up to {0} m but the south sides add up to {1} m — {2} m is missing before the boundary closes.': 'مجموع أطوال الشمال {0} م لا يساوي مجموع الجنوب {1} م — ينقص {2} م قبل إغلاق الحدود.',
+  'The east sides add up to {0} m but the west sides add up to {1} m — {2} m is missing before the boundary closes.': 'مجموع أطوال الشرق {0} م لا يساوي مجموع الغرب {1} م — ينقص {2} م قبل إغلاق الحدود.',
+  'The boundary is not closed: the last corner sits {0} m from the first.':
+      'الحدود غير مغلقة: الزاوية الأخيرة تبعد {0} م عن الأولى.',
+  'Two sides cross each other — check the order of the corners.':
+      'ضلعان يتقاطعان — تحقق من ترتيب الزوايا.',
+  'Closed with a 0.00 m gap — the boundary is ready to save.':
+      'مغلق بفارق 0.00 م — الحدود جاهزة للحفظ.',
+
   // ------------------------------------------------------ demo accounts
   'User demo': 'حساب المستخدم التجريبي',
   'Admin demo': 'حساب الإدارة التجريبي',
@@ -533,8 +585,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'Only the ground floor is generated for now; the rest of the {0}-storey brief is kept for a later pass.': 'يُولَّد الطابق الأرضي فقط حالياً؛ ويُحفظ باقي المبنى ({0} طوابق) لجولة لاحقة.',
   'A {0} m corridor runs between the living side and the bedrooms, so every private room opens onto circulation instead of another room.': 'يمر ممر بطول {0} م بين جهة المعيشة وغرف النوم، لتفتح كل غرفة خاصة على حركة بدل غرفة أخرى.',
   '≈ {0} / month · save {1}%': '≈ {0} / شهرياً · وفّر {1}٪',
-  'v{0} · Sprint 11': 'v{0} · المرحلة 11',
-  '{0} · Sprint 11': '{0} · المرحلة 11',
+  'v{0} · Sprint 12': 'v{0} · المرحلة 12',
+  '{0} · Sprint 12': '{0} · المرحلة 12',
   "Your account does not have the admin role.": 'حسابك لا يملك صلاحية الإدارة.',
   "That address already has access to this project.":
       'هذا البريد لديه صلاحية على المشروع بالفعل.',

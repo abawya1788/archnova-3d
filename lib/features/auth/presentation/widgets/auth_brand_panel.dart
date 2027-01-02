@@ -88,7 +88,7 @@ class AuthBrandPanel extends StatelessWidget {
                     border: Border.all(color: Colors.white24),
                   ),
                   child: AppText(
-                    'Sprint 11 · Live Supabase data',
+                    'Sprint 12 · Precise survey input',
                     style: textTheme.labelMedium?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,

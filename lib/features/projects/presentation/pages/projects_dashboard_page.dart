@@ -89,8 +89,8 @@ class ProjectsDashboardPage extends ConsumerWidget {
                   Center(
                     child: AppText(
                       AppConfig.useMockData
-                          ? 'Sprint 11 · mock workspace data'
-                          : 'Sprint 11 · synced with Supabase',
+                          ? 'Sprint 12 · mock workspace data'
+                          : 'Sprint 12 · synced with Supabase',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface
                             .withValues(alpha: 0.4),

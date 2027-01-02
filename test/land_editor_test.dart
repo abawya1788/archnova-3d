@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:archnova_3d/core/geometry/plot_geometry.dart';
 import 'package:archnova_3d/features/projects/domain/entities/land_plot.dart';
 import 'package:archnova_3d/features/projects/presentation/pages/new_project_page.dart';
 import 'package:archnova_3d/features/projects/presentation/widgets/plot_polygon_editor.dart';
@@ -120,5 +123,84 @@ void main() {
     expect(find.byType(PlotPolygonEditor), findsOneWidget);
     expect(createButton().onPressed, isNull);
     expect(find.textContaining('Add at least 3 corners'), findsOneWidget);
+  });
+
+  /// Canvas position of a plot point, mirroring the editor's own transform.
+  Offset canvasPoint(Rect canvas, PlotPoint point) {
+    final double side = math.min(canvas.width, 380);
+    final double scale = (side - 28) / 40;
+    return canvas.topLeft +
+        Offset(14 + point.x * scale, 14 + (40 - point.y) * scale);
+  }
+
+  Future<void> drawRectangle(WidgetTester tester) async {
+    final Rect canvas = editorCanvas(tester);
+    for (final Offset offset in <Offset>[
+      const Offset(40, 40),
+      const Offset(240, 40),
+      const Offset(240, 260),
+      const Offset(40, 260),
+    ]) {
+      await tester.tapAt(canvas.topLeft + offset);
+      await tester.pump();
+    }
+  }
+
+  testWidgets('tapping a side types its exact length and the area follows', (
+    WidgetTester tester,
+  ) async {
+    LandPlot? latest;
+    await pumpEditor(tester, (LandPlot land) => latest = land);
+    await drawRectangle(tester);
+
+    final double areaBefore = latest!.areaSqm;
+    final double perimeterBefore = latest!.perimeterMeters;
+    final Rect canvas = editorCanvas(tester);
+    final Offset midpoint =
+        (canvasPoint(canvas, latest!.points[0]) +
+            canvasPoint(canvas, latest!.points[1])) /
+        2;
+
+    await tester.tapAt(midpoint);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Side 1 · exact length'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '12');
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+
+    final double sideLength = latest!.points[0].distanceTo(latest!.points[1]);
+    expect(sideLength, closeTo(12, 0.02));
+    expect(latest!.areaSqm, isNot(closeTo(areaBefore, 0.01)));
+    expect(latest!.perimeterMeters, isNot(closeTo(perimeterBefore, 0.01)));
+    // The outline is still a closed polygon and carries a zero gap.
+    expect(latest!.isValid, isTrue);
+    expect(find.text('0.00 m'), findsOneWidget);
+    expect(find.textContaining('is now 12.00 m'), findsOneWidget);
+  });
+
+  testWidgets('a length that breaks the outline is refused', (
+    WidgetTester tester,
+  ) async {
+    LandPlot? latest;
+    await pumpEditor(tester, (LandPlot land) => latest = land);
+    await drawRectangle(tester);
+
+    final List<PlotPoint> before = List<PlotPoint>.of(latest!.points);
+    final Rect canvas = editorCanvas(tester);
+    final Offset midpoint =
+        (canvasPoint(canvas, before[0]) + canvasPoint(canvas, before[1])) / 2;
+
+    await tester.tapAt(midpoint);
+    await tester.pumpAndSettle();
+    // Far beyond the 40 m drawing extent: the corner would leave the canvas.
+    await tester.enterText(find.byType(TextField), '90');
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+
+    expect(latest!.points, before);
+    expect(find.textContaining('outside the drawing area'), findsOneWidget);
   });
 }

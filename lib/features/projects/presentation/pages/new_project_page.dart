@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/geometry/plot_geometry.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
@@ -20,13 +21,15 @@ import '../../domain/entities/project.dart';
 import '../../domain/failures/project_failure.dart';
 import '../providers/project_providers.dart';
 import '../../domain/custom_outline.dart';
+import '../../domain/survey_outline.dart';
 import '../widgets/plot_polygon_editor.dart';
 import '../widgets/plot_sides_editor.dart';
+import '../widgets/survey_editor.dart';
 import '../widgets/plot_shape_preview.dart';
 import '../../../../shared/widgets/app_text.dart';
 
 /// How the user wants to describe the boundary.
-enum LandInputMode { dimensions, sides, polygon }
+enum LandInputMode { dimensions, sides, survey, polygon }
 
 /// Creates a project. The land boundary is mandatory: the "create" action stays
 /// disabled until a valid plot exists, and the backend rejects land-less rows.
@@ -51,6 +54,7 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
   LandInputMode _mode = LandInputMode.dimensions;
   LandPlot _polygonLand = LandPlot.polygon(const <PlotPoint>[]);
   OutlineResult _outline = OutlineResult.empty;
+  SurveyResult _survey = SurveyResult.empty;
   String? _errorMessage;
   bool _isSubmitting = false;
 
@@ -91,6 +95,9 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
       case LandInputMode.sides:
         if (!_outline.isValid) return null;
         return LandPlot.polygon(_outline.points);
+      case LandInputMode.survey:
+        if (!_survey.isValid) return null;
+        return LandPlot.polygon(_survey.points);
       case LandInputMode.polygon:
         return _polygonLand.isValid ? _polygonLand : null;
     }
@@ -98,7 +105,7 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
 
   bool get _canSubmit => _land != null && !_isSubmitting;
 
-  String get _landHint {
+  String _landHint(BuildContext context) {
     switch (_mode) {
       case LandInputMode.dimensions:
         return 'Enter a width and a length greater than zero.';
@@ -110,10 +117,16 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
           );
         }
         return 'The boundary is ready to save.';
+      case LandInputMode.survey:
+        final String? error = _survey.localisedError(context.tr);
+        if (error != null) return error;
+        return 'Closed with a 0.00 m gap — the boundary is ready to save.';
       case LandInputMode.polygon:
         final int corners = _polygonLand.points.length;
         return corners < 3
-            ? 'Add at least 3 corners — $corners so far.'
+            ? context
+                  .tr('Add at least 3 corners — {0} so far.')
+                  .replaceAll('{0}', '$corners')
             : 'The boundary is ready to save.';
     }
   }
@@ -252,8 +265,8 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
                     step: '02',
                     title: 'Land boundary',
                     subtitle:
-                        'Required — enter exact dimensions or trace an '
-                        'irregular plot corner by corner.',
+                        'Required — exact dimensions, a survey with bearings '
+                        'and angles, or a boundary traced corner by corner.',
                     badge: land == null
                         ? const StatusPill(
                             label: 'Required',
@@ -285,6 +298,10 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
                             onChanged: (OutlineResult outline) =>
                                 setState(() => _outline = outline),
                           ),
+                          LandInputMode.survey => SurveyEditor(
+                            onChanged: (SurveyResult survey) =>
+                                setState(() => _survey = survey),
+                          ),
                           LandInputMode.polygon => PlotPolygonEditor(
                             onChanged: (LandPlot plot) =>
                                 setState(() => _polygonLand = plot),
@@ -311,7 +328,7 @@ class _NewProjectPageState extends ConsumerState<NewProjectPage> {
                             const SizedBox(width: 6),
                             Expanded(
                               child: AppText(
-                                _landHint,
+                                _landHint(context),
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: theme.colorScheme.onSurface.withValues(
                                     alpha: 0.55,
@@ -443,6 +460,12 @@ class _LandModeSelector extends StatelessWidget {
           label: const AppText('Custom sides'),
           selected: mode == LandInputMode.sides,
           onSelected: (_) => onChanged(LandInputMode.sides),
+        ),
+        ChoiceChip(
+          avatar: const Icon(Icons.architecture, size: 16),
+          label: const AppText('Precise survey'),
+          selected: mode == LandInputMode.survey,
+          onSelected: (_) => onChanged(LandInputMode.survey),
         ),
         ChoiceChip(
           avatar: const Icon(Icons.polyline_outlined, size: 16),

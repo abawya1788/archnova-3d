@@ -5,24 +5,24 @@ Cross-platform land-planning and architectural design app built with Flutter.
 ArchNova 3D walks a user from **land boundary → layout → room design → 3D preview**,
 on web, Android, iOS and desktop from a single codebase.
 
-> **Status: Sprint 11 — every screen is backed by the real database.**
-> Sign-in runs on Supabase auth, projects and floor plans are stored in
-> Postgres behind Row Level Security, collaborators live in a guarded
-> `project_members` table, and the language choice survives a reload. The walk
-> below was driven through the deployed build: create a project, draw two
-> rooms, save, export PDF and DXF, invite a viewer — who then opens the same
-> plan read-only — and finish on the live admin dashboard.
+> **Status: Sprint 12 — the boundary can be surveyed, not only drawn.**
+> A plot can now be entered the way a deed writes it: a compass traverse
+> (`N 20 m`, `E 15 m` …) with a deviation angle per side, or a table of X/Y
+> corner coordinates. The closure has to reach 0.00 m before the boundary can
+> be saved, and a hand-drawn boundary shows the length of every side and lets
+> you retype one exactly. All of it is saved to Supabase like any other plot,
+> in English and in Arabic.
 
-![Arabic dashboard on the live backend](docs/screenshots/91-real-dashboard-ar.png)
+![Arabic survey table on the live backend](docs/screenshots/sprint12-08b-survey-arabic-readout.png)
 
-## Sprint 1 to 11 scope
+## Sprint 1 to 12 scope
 
 | Area | What is implemented |
 | --- | --- |
 | Splash | Animated brand launch screen, session restore, router hand-off |
 | Auth | Sign in / sign up with validation, Supabase email+password, **Google OAuth**, persisted session |
 | Dashboard | Greeting, KPI cards, "New Project" and "Subscription" entry points, project grid |
-| Land boundary | **Mandatory** plot per project: exact dimensions *or* a hand-drawn polygon on a 1 m grid, with live shoelace area/perimeter |
+| Land boundary | **Mandatory** plot per project: exact dimensions, custom sides, a compass survey or a hand-drawn polygon on a 1 m grid, with live shoelace area/perimeter |
 | Project detail | Land summary, scale drawing, design pipeline with room design gated on a saved boundary |
 | Subscription | Monthly/yearly toggle, three tiers, **Stripe Checkout**, customer portal, live plan banner |
 | Admin | Total users, projects, paid subscribers, MRR, weekly chart, newest accounts — live `admin_overview()` RPC (sample data without credentials) |
@@ -46,6 +46,9 @@ on web, Android, iOS and desktop from a single codebase.
 | **Team RLS** (Sprint 11) | `project_members` rewritten with owner / editor / viewer policies, a guard trigger (valid address, exactly one owner, eight-seat cap) and email lookup that keeps an unknown invitee `invited` until they sign up |
 | **Language persistence** (Sprint 11) | The Arabic / English choice is stored in `SharedPreferences` and restored during bootstrap, before the first frame |
 | **Password reset** (Sprint 11) | *Forgot password?* on the login screen sends a Supabase reset mail and reports the same neutral message whether or not the address exists |
+| **Compass traverse** (Sprint 12) | Sides entered in walking order — N/E/S/W plus a length and an optional deviation angle — turned into corners; the closure reads *north ≠ south* or *east ≠ west* with the missing metres, and the corner angles are checked against `(n−2)×180°` |
+| **Coordinate traverse** (Sprint 12) | The same boundary as an X (east) / Y (north) corner table, closed by repeating the first peg; 1 cm tolerance, self-intersection check |
+| **Exact side lengths** (Sprint 12) | A drawn polygon labels every side in metres; tapping a side opens *Side n · exact length*, slides the far corner along that side and recalculates the shape, the area and the closure |
 
 | Land editor (dimensions) | Land editor (drawn polygon) |
 | --- | --- |
@@ -1020,6 +1023,62 @@ reserved TLDs such as `.test` are rejected outright. While evaluating:
 - create accounts ahead of time with `tool/create_supabase_user.py`, which
   writes an already-confirmed user through the service role.
 
+## Survey input (Sprint 12)
+
+`LandInputMode.survey` sits next to *Dimensions*, *Custom sides* and *Draw
+polygon*. Two tabs share one result:
+
+- **Sides & bearings** — `SurveySide(list: CompassSide.north, lengthMeters: 20)`
+  and friends, with an optional `deviationDegrees` that tilts a side off the
+  compass. `SurveyOutline.build` walks the sides from the first peg; the table
+  shows the running corner count, the closing gap and the corner angles.
+- **Coordinates** — `SurveyOutline.fromCoordinates`, one X (east) / Y (north)
+  pair per corner; repeating the first peg closes the loop.
+
+`SurveyOutline.lShapeExample()` is the built-in sample: an L-shaped plot of
+244 m², 70 m perimeter, six corners and one reflex 270° corner. The closure is
+the gate: a traverse that misses by more than `toleranceMeters` (1 cm) reports
+which axis is short and by how much, and the save button stays disabled until
+it is repaired.
+
+`SurveyResult` carries the failure twice — `error` is the finished English
+sentence and `errorKey` + `errorValues` hold the `{0}`/`{1}` template, so
+`localisedError(context.tr)` prints the same diagnosis in Arabic with the
+numbers substituted.
+
+The walk below ran against the local release build with the real Supabase
+project, signing up a throw-away account (`tool/e2e_sprint12.py`):
+
+| Step | Result |
+| --- | --- |
+| Sign up, open *New project* → *Precise survey* | Seeded 20 × 30 m traverse closes at 600 m², 0.00 m gap |
+| *Load the L-shaped example* | 244 m², 70 m perimeter, one 270° corner, angles total 720° |
+| Retype the south side 12 → 10 m | *Closure: Open*, gap 2.00 m, **"The north sides add up to 20.00 m but the south sides add up to 18.00 m — 2.00 m is missing"**, save disabled |
+| Restore 12 m, name it *Survey L plot*, save | Project page: free polygon · 6 corners · 244 m² · 70 m, persisted in Postgres |
+| Draw a boundary, tap a side, type 12 m | *Side 1 is now 12.00 m · 507.00 m² · closed*; the neighbouring side recalculates to 30.02 m |
+| Switch to Arabic, load the example | 244 م² · 70.00 م · 6 زوايا · 0.00 م gap · مغلق, compass initials ش/ق/ج/غ in RTL |
+
+| Compass traverse | Closure refused, in words | Arabic traverse |
+| --- | --- | --- |
+| ![Survey table](docs/screenshots/sprint12-04-survey-l-shape.png) | ![Closure error](docs/screenshots/sprint12-05-survey-north-south-gap.png) | ![Arabic survey](docs/screenshots/sprint12-08b-survey-arabic-readout.png) |
+
+| Exact side length dialog | After retyping a side | Saved to Postgres |
+| --- | --- | --- |
+| ![Side dialog](docs/screenshots/sprint12-11-side-length-dialog.png) | ![Retyped side](docs/screenshots/sprint12-12-polygon-after-edit.png) | ![Saved survey plot](docs/screenshots/sprint12-06-project-saved.png) |
+
+| Sign-up | Dashboard | Survey mode, before the first side |
+| --- | --- | --- |
+| ![Sign-up](docs/screenshots/sprint12-01-auth.png) | ![Dashboard](docs/screenshots/sprint12-02-dashboard.png) | ![Empty survey](docs/screenshots/sprint12-03-survey-empty.png) |
+
+| Traverse closed again | Saved project, Arabic | Every side labelled |
+| --- | --- | --- |
+| ![Closed traverse](docs/screenshots/sprint12-05b-survey-closed.png) | ![Arabic project](docs/screenshots/sprint12-07-project-arabic.png) | ![Side labels](docs/screenshots/sprint12-10-polygon-with-side-lengths.png) |
+
+The Arabic traverse at the top of this section is the same table after the
+language switch (`sprint12-08-survey-arabic-example.png` is the unscrolled
+view), and `sprint12-13-polygon-final.png` shows the finished hand-drawn plot
+once the edited side is accepted.
+
 ## Roadmap
 
 1. ~~**Sprint 4 — 3D + layout:** extrude the saved plan into a 3D view, site
@@ -1039,9 +1098,12 @@ reserved TLDs such as `.test` are rejected outright. While evaluating:
 8. ~~**Sprint 11 — persistence:** real `project_members` table with RLS,
    guarded invitations, password reset, live projects and floor plans, and a
    language choice that survives a reload.~~ ✅
-9. **Sprint 12 — paid seats and offline drafts:** per-seat limits enforced by
-   plan, invitation emails through a real SMTP provider, cached drafts that
-   upload when the connection returns, and Stripe price ids wired per role.
+9. ~~**Sprint 12 — precise survey input:** compass traverse with deviation
+   angles, X/Y coordinate traverse, closure diagnostics in plain words, exact
+   side lengths on a drawn boundary.~~ ✅
+10. **Sprint 13 — paid seats and offline drafts:** per-seat limits enforced by
+    plan, invitation emails through a real SMTP provider, cached drafts that
+    upload when the connection returns, and Stripe price ids wired per role.
 
 ## Project conventions
 
