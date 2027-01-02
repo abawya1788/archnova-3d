@@ -29,4 +29,10 @@ abstract interface class AuthRepository {
   Future<AppUser?> signInWithGoogle();
 
   Future<void> signOut();
+
+  /// Sends the password-reset email.
+  ///
+  /// Supabase answers 200 even for an unknown address, so the UI shows the same
+  /// confirmation either way and never reveals whether an account exists.
+  Future<void> requestPasswordReset(String email);
 }

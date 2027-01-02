@@ -1,16 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/repositories/mock_team_repository.dart';
+import '../../data/repositories/supabase_team_repository.dart';
 import '../../domain/entities/project_role.dart';
 import '../../domain/entities/team_member.dart';
 import '../../domain/repositories/team_repository.dart';
 import '../../domain/team_rules.dart';
 
-/// Sharing backend. Mock until Supabase carries `project_members`; swapping the
-/// implementation is the only change needed here.
+/// Sharing backend: `project_members` plus its RLS policies when the build has
+/// credentials, the in-memory demo team otherwise.
 final teamRepositoryProvider = Provider<TeamRepository>((ref) {
-  return MockTeamRepository();
+  if (AppConfig.useMockData) return MockTeamRepository();
+  return SupabaseTeamRepository(Supabase.instance.client);
 });
 
 /// Collaborators of one project, with invite / re-role / remove support.

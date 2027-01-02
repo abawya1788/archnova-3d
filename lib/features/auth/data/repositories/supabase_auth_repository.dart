@@ -117,6 +117,18 @@ class SupabaseAuthRepository implements AuthRepository {
     }
   }
 
+  @override
+  Future<void> requestPasswordReset(String email) async {
+    try {
+      await _client.auth.resetPasswordForEmail(
+        email.trim().toLowerCase(),
+        redirectTo: AppConfig.oauthRedirectUrl,
+      );
+    } on AuthException catch (error) {
+      throw AuthFailure.fromSupabase(error);
+    }
+  }
+
   /// Reads the `public.users` profile, falling back to auth metadata when the
   /// table is not reachable yet (fresh project before the migration runs).
   Future<AppUser> _profileFor(User user) async {

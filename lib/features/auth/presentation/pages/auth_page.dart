@@ -99,6 +99,16 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     }
   }
 
+  /// Sends the Supabase reset link to whatever is typed in the email field.
+  Future<void> _resetPassword() async {
+    FocusScope.of(context).unfocus();
+    final String message = await ref
+        .read(authControllerProvider.notifier)
+        .requestPasswordReset(_emailController.text);
+    if (!mounted) return;
+    _showSnack(message);
+  }
+
   void _showSnack(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -172,7 +182,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               _buildForm(session, compact: true),
               const SizedBox(height: 20),
               AppText(
-                '${AppConfig.appName} · Sprint 10',
+                '${AppConfig.appName} · Sprint 11',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurface
                       .withValues(alpha: 0.45),
@@ -283,9 +293,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => _showSnack(
-                    'Password reset emails are sent by Supabase. Ask an admin if you are locked out.',
-                  ),
+                  onPressed: session.isSubmitting ? null : _resetPassword,
                   child: const AppText('Forgot password?'),
                 ),
               ],

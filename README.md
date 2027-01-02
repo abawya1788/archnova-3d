@@ -5,16 +5,17 @@ Cross-platform land-planning and architectural design app built with Flutter.
 ArchNova 3D walks a user from **land boundary → layout → room design → 3D preview**,
 on web, Android, iOS and desktop from a single codebase.
 
-> **Status: Sprint 10 — a fully Arabic interface.**
-> Every screen now speaks Arabic: the dashboard, project pages, designer, 3D
-> view, AI assistant, subscription and admin. One tap on the language chip in
-> the header flips the whole app — layout direction, painted canvas labels and
-> computed strings included — and the demo admin account reaches the admin
-> dashboard without a Supabase project.
+> **Status: Sprint 11 — every screen is backed by the real database.**
+> Sign-in runs on Supabase auth, projects and floor plans are stored in
+> Postgres behind Row Level Security, collaborators live in a guarded
+> `project_members` table, and the language choice survives a reload. The walk
+> below was driven through the deployed build: create a project, draw two
+> rooms, save, export PDF and DXF, invite a viewer — who then opens the same
+> plan read-only — and finish on the live admin dashboard.
 
-![Arabic dashboard on a phone](docs/screenshots/60-dashboard-ar-mobile.png)
+![Arabic dashboard on the live backend](docs/screenshots/91-real-dashboard-ar.png)
 
-## Sprint 1 to 10 scope
+## Sprint 1 to 11 scope
 
 | Area | What is implemented |
 | --- | --- |
@@ -41,6 +42,10 @@ on web, Android, iOS and desktop from a single codebase.
 | **Large plots** (Sprint 9) | Adaptive grid on a 1-2-5 ladder with a hard line budget drawn in two batched paths, sweep-based overlap detection, repaint-only-when-visible-changes, cached 3D extrusion |
 | **Arabic interface** (Sprint 10) | ~700-entry Arabic dictionary, `{n}` template matching resolved most-specific-first, nested translation of interpolated values, RTL direction and painted-canvas labels |
 | **Admin demo** (Sprint 10) | One-tap *Admin demo* sign-in: any `admin…` address gets the role, the sidebar grows an **Admin** entry and the dashboard renders the sample metrics |
+| **Live persistence** (Sprint 11) | Auth sessions, projects, plots, floor plans, team membership and subscriptions all read and written through Supabase; the dashboard footer says whether the data came from the backend or the mock repository |
+| **Team RLS** (Sprint 11) | `project_members` rewritten with owner / editor / viewer policies, a guard trigger (valid address, exactly one owner, eight-seat cap) and email lookup that keeps an unknown invitee `invited` until they sign up |
+| **Language persistence** (Sprint 11) | The Arabic / English choice is stored in `SharedPreferences` and restored during bootstrap, before the first frame |
+| **Password reset** (Sprint 11) | *Forgot password?* on the login screen sends a Supabase reset mail and reports the same neutral message whether or not the address exists |
 
 | Land editor (dimensions) | Land editor (drawn polygon) |
 | --- | --- |
@@ -702,10 +707,14 @@ other room. Both are bounded now:
   the selected zone, the terrace corners, the theme colours and the zoom.
 - The 3D view caches its extrusion keyed by `FloorPlan` (which compares by
   value), so orbiting and zooming no longer re-extrude the building.
+- `test/sprint11_persistence_test.dart` — `project_members` row mapping (role,
+  status, lowered address, missing profile), the pinned `user_id` embed, the
+  language store surviving a restart, and password reset refusing an empty
+  address without touching the backend.
 - `test/performance_test.dart` pins the grid budget at six zoom levels, the
   200-room sweep, the repaint conditions and a 200-room canvas render.
 
-## Demo accounts (mock builds only)
+## Demo accounts
 
 Mock builds (`flutter run` without `--dart-define-from-file=.env`) keep the auth
 repository in memory:
@@ -720,7 +729,15 @@ For quick manual testing against a brand-new project, turn off
 dashboard; sign-up then returns a session immediately. With confirmation on
 (the default), the app tells the user to confirm the address before signing in.
 
-The login screen shows **Try demo** / **Try admin** shortcuts only in that mode.
+Real builds use real accounts. These are seeded in the project for review:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Owner of the demo project | `archnova.demo.owner@gmail.com` | `ArchNova-Demo-2026` |
+| Viewer of the demo project | `archnova.demo.viewer@gmail.com` | `ArchNova-Demo-2026` |
+| Admin (platform dashboard) | `k772335513@gmail.com` | *(kept out of the repo)* |
+
+The login screen shows **Try demo** / **Try admin** shortcuts only in mock mode.
 With Supabase credentials the shortcuts disappear and real accounts are used:
 sign up with your email, confirm the address if the project requires it, then
 sign in. Sessions persist across reloads.
@@ -739,7 +756,7 @@ sign in. Sessions persist across reloads.
 
 ```bash
 flutter analyze     # zero issues expected
-flutter test        # 236 tests: geometry, mapping, editors, rules, 3D, billing, AI, PDF, DXF in and out, Arabic, team, performance
+flutter test        # 269 tests: geometry, mapping, editors, rules, 3D, billing, AI, PDF, DXF in and out, Arabic, team, persistence, performance
 ```
 
 Coverage highlights:
@@ -899,6 +916,98 @@ grants that role to **any** address starting with `admin` (for example
 project. Regular accounts never see the entry; `AppNavDestinations.forRole`
 filters it, and `test/admin_demo_test.dart` pins both directions.
 
+## Live backend (Sprint 11)
+
+Sprint 10 could run without a server; this sprint makes the server the source
+of truth. With `.env` present the app boots `Supabase.initialize()` inside
+`AppBootstrap`, and every provider picks the Supabase repository instead of the
+mock one (`AppConfig.hasBackend` is the single switch).
+
+| Data | Table | Written by |
+| --- | --- | --- |
+| Accounts and sessions | `auth.users` | `SupabaseAuthRepository` (password grant, Google OAuth, reset mail) |
+| Profile row | `public.users` | sign-up trigger, then the profile screen |
+| Projects | `public.projects` | `create_project_with_plot()` RPC, then edits through the REST API |
+| Land boundary | `public.plots` | the same RPC, transactionally with the project |
+| Rooms and site zones | `projects.floor_plan` (one JSON array) | `save_floor_plan()` RPC |
+| Team | `public.project_members` | `SupabaseTeamRepository` (invite, role change, remove) |
+| Plan and payments | `public.subscriptions`, `public.billing_events` | Stripe webhook (service role), read by the app and by `admin_overview()` |
+
+### The `project_members` migration
+
+`supabase/migrations/20261227090000_sprint11_project_members.sql` rebuilds the
+team table that Sprint 9 kept in memory:
+
+- **Policies.** Owners insert, update and delete; members select their own
+  project's rows. A member can always read the project they belong to
+  (`projects_select_member`), which is what makes a shared project appear on
+  the invitee's dashboard.
+- **Guard trigger.** Rejects a malformed address, a second owner, a ninth seat
+  and an owner removal — but allows the cascade that runs when the project
+  itself is deleted, since the parent row is gone by then.
+- **Invitations.** `user_id` is resolved with `lower(email)` at insert time.
+  An address without an account stays `invited` and starts working the moment
+  that person signs up with the same email.
+- **Billing audit.** Admins get a read policy on `billing_events` so the
+  revenue tiles never depend on the client's own rows.
+
+Apply it with the Supabase CLI (`supabase db push`) or by running the file
+against the database; `tool/verify_supabase.py` then proves the policies still
+behave.
+
+### Backend and browser verification
+
+```bash
+# 1. Schema, policies and RPCs, without the UI (needs SUPABASE_DB_URL to seed
+#    throwaway accounts; every assertion after that goes through PostgREST with
+#    that account's own JWT, so RLS is exercised exactly like a real client)
+python3 tool/verify_supabase.py
+
+# 2. Sign in an account that has no password yet (service role, bypasses RLS)
+python3 tool/create_supabase_user.py --email you@example.com --password '...'
+
+# 3. Serve the release build locally and walk it in a browser
+flutter build web --release --base-href /archnova-3d/ --dart-define-from-file=.env
+python3 -m http.server 12000 --directory build
+```
+
+The 2026-01-02 walk against the deployed build:
+
+| Step | Result |
+| --- | --- |
+| Sign in as the demo owner | Dashboard, empty state, footer *data source: Supabase* |
+| New project — `Villa Noor`, Riyadh, 20 × 25 m | Project page shows 500 m² and a 90 m perimeter; the row and its plot are in Postgres |
+| Draw two rooms, save | `rooms = 2`, `floor_plan` holds both rooms with their openings; the 3D tab extrudes the same plan |
+| Export | `archnova-villa-noor.pdf` and `archnova-villa-noor.dxf` land in the browser downloads |
+| Share project → invite as **Viewer** | `project_members` gains the row, the sheet resolves the invitee's real name |
+| Sign in as that viewer | The shared project appears; the project page says *Read-only access · ask the owner to edit* |
+| Sign in as the admin | Admin dashboard reports 6 users, 4 projects, 0 paid subscribers — computed by `admin_overview()` |
+| Switch to Arabic, reload | The UI stays Arabic, the session survives, the sidebar moves to the right |
+
+| New project on the live backend | Team sheet | Floor plan saved to Postgres |
+| --- | --- | --- |
+| ![New project](docs/screenshots/82-real-new-project-form.png) | ![Team sheet](docs/screenshots/88-real-team-invited.png) | ![Saved plan](docs/screenshots/84-real-floor-plan-saved.png) |
+
+| Viewer access | Live admin metrics | Arabic dashboard |
+| --- | --- | --- |
+| ![Viewer](docs/screenshots/89-real-viewer-readonly.png) | ![Admin](docs/screenshots/90-real-admin-dashboard.png) | ![Arabic](docs/screenshots/91-real-dashboard-ar.png) |
+
+Two defects surfaced on that walk and are fixed: the team select embedded
+`users` through two foreign keys at once (PostgREST answers `PGRST201` until the
+`user_id` constraint is named), and deleting a project tripped the owner-removal
+guard on the cascading `project_members` row.
+
+### Sign-up mail on a fresh project
+
+New Supabase projects send confirmation mail through a shared, heavily
+rate-limited SMTP relay (`429 over_email_send_rate_limit`), and addresses on
+reserved TLDs such as `.test` are rejected outright. While evaluating:
+
+- turn **Authentication → Providers → Email → Confirm email** off, or
+- configure a custom SMTP provider, or
+- create accounts ahead of time with `tool/create_supabase_user.py`, which
+  writes an already-confirmed user through the service role.
+
 ## Roadmap
 
 1. ~~**Sprint 4 — 3D + layout:** extrude the saved plan into a 3D view, site
@@ -915,9 +1024,12 @@ filters it, and `test/admin_demo_test.dart` pins both directions.
    plots.~~ ✅
 7. ~~**Sprint 10 — Arabic interface and demo access:** full Arabic
    localization of every screen, RTL layout, admin demo sign-in.~~ ✅
-8. **Sprint 11 — subscriptions and persistence:** real `project_members` table
-   with RLS and invitation emails, password reset, per-seat limits on the paid
-   tiers, and offline sync of unsaved drafts.
+8. ~~**Sprint 11 — persistence:** real `project_members` table with RLS,
+   guarded invitations, password reset, live projects and floor plans, and a
+   language choice that survives a reload.~~ ✅
+9. **Sprint 12 — paid seats and offline drafts:** per-seat limits enforced by
+   plan, invitation emails through a real SMTP provider, cached drafts that
+   upload when the connection returns, and Stripe price ids wired per role.
 
 ## Project conventions
 

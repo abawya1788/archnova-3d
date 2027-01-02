@@ -37,8 +37,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'Lay out the house, garden and entrance': 'وزّع المنزل والحديقة والمدخل',
   'Design rooms with structural rules': 'صمّم الغرف وفق القواعد الإنشائية',
   'Walk through the result in 3D': 'تجوّل في النتيجة ثلاثية الأبعاد',
-  'Sprint 10 · Arabic UI, admin demo, custom sides':
-      'المرحلة 10 · واجهة عربية وحساب إدارة تجريبي وأضلاع مخصصة',
+  'Sprint 11 · Live Supabase data': 'المرحلة 11 · بيانات حقيقية على Supabase',
 
   // ---------------------------------------------------------------- auth
   'Welcome back': 'مرحباً بعودتك',
@@ -534,8 +533,34 @@ const Map<String, String> kArabicStrings = <String, String>{
   'Only the ground floor is generated for now; the rest of the {0}-storey brief is kept for a later pass.': 'يُولَّد الطابق الأرضي فقط حالياً؛ ويُحفظ باقي المبنى ({0} طوابق) لجولة لاحقة.',
   'A {0} m corridor runs between the living side and the bedrooms, so every private room opens onto circulation instead of another room.': 'يمر ممر بطول {0} م بين جهة المعيشة وغرف النوم، لتفتح كل غرفة خاصة على حركة بدل غرفة أخرى.',
   '≈ {0} / month · save {1}%': '≈ {0} / شهرياً · وفّر {1}٪',
-  'v{0} · Sprint 10': 'v{0} · المرحلة 10',
-  '{0} · Sprint 10': '{0} · المرحلة 10',
+  'v{0} · Sprint 11': 'v{0} · المرحلة 11',
+  '{0} · Sprint 11': '{0} · المرحلة 11',
+  "Your account does not have the admin role.": 'حسابك لا يملك صلاحية الإدارة.',
+  "That address already has access to this project.":
+      'هذا البريد لديه صلاحية على المشروع بالفعل.',
+  "That collaborator is gone.": 'لم يعد هذا المتعاون موجوداً.',
+  "Only the project owner can manage the team.":
+      'مالك المشروع وحده يدير الفريق.',
+  "The team change did not save ({0}).": 'لم يُحفظ تغيير الفريق ({0}).',
+  "Reset link sent to {0}. Check the inbox and spam folder.":
+      'أُرسل رابط إعادة التعيين إلى {0}. تفقّد البريد ومجلد الرسائل المزعجة.',
+  "Enter your email address first, then tap \"Forgot password?\".":
+      'أدخل بريدك أولاً ثم اضغط «نسيت كلمة المرور؟».',
+  'Could not send the reset email. Please try again.':
+      'لم يُرسل بريد إعادة التعيين. حاول مرة أخرى.',
+  'Could not load platform metrics ({0}).': 'لم تُحمّل مؤشرات المنصة ({0}).',
+  'The admin_overview function is missing. Apply the Sprint 5 migration.':
+      'دالة admin_overview غير موجودة. طبّق ترحيل المرحلة 5.',
+  'The admin_overview function returned an unexpected payload.':
+      'أعادت دالة admin_overview بيانات غير متوقعة.',
+  'The saved plan could not be reloaded.': 'لم تُحمّل الخطة المحفوظة.',
+  'The new project could not be reloaded.': 'لم يُحمّل المشروع الجديد.',
+  'The backend did not return the new project.':
+      'لم يُرجع الخادم المشروع الجديد.',
+  'Billing is not configured yet: deploy the stripe-checkout function.':
+      'الفوترة غير مُهيّأة: انشر دالة stripe-checkout.',
+  'Billing is not configured yet: deploy the stripe-portal function.':
+      'الفوترة غير مُهيّأة: انشر دالة stripe-portal.',
   '{0}-storey': '{0} طوابق',
 
   // Generic unit templates. They sit last so specific copy above wins.

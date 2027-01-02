@@ -111,6 +111,24 @@ class AuthController extends Notifier<AuthSession> {
     );
   }
 
+  /// Sends the reset email for [email] and reports what the user should read.
+  ///
+  /// No account details leak: an unknown address gets the same confirmation.
+  Future<String> requestPasswordReset(String email) async {
+    final String address = email.trim();
+    if (address.isEmpty || !address.contains('@')) {
+      return 'Enter your email address first, then tap "Forgot password?".';
+    }
+    try {
+      await _repository.requestPasswordReset(address);
+      return 'Reset link sent to $address. Check the inbox and spam folder.';
+    } on AuthFailure catch (failure) {
+      return failure.message;
+    } on Exception {
+      return 'Could not send the reset email. Please try again.';
+    }
+  }
+
   Future<void> signOut() async {
     try {
       await _repository.signOut();

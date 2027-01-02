@@ -29,8 +29,16 @@ for arg in "$@"; do
 done
 
 if [[ $build -eq 1 ]]; then
-  echo "==> flutter build web --base-href $BASE_HREF"
-  (cd "$REPO_ROOT" && flutter build web --release --base-href "$BASE_HREF")
+  # `.env` carries the Supabase URL and publishable key; both are public by
+  # design and RLS is what protects the data, so the deployed bundle embeds them.
+  if [[ -f "$REPO_ROOT/.env" ]]; then
+    echo "==> flutter build web --base-href $BASE_HREF --dart-define-from-file=.env"
+    (cd "$REPO_ROOT" && flutter build web --release --base-href "$BASE_HREF" \
+      --dart-define-from-file=.env)
+  else
+    echo "==> flutter build web --base-href $BASE_HREF (mock data)"
+    (cd "$REPO_ROOT" && flutter build web --release --base-href "$BASE_HREF")
+  fi
 fi
 
 worktree="$(mktemp -d)/gh-pages"

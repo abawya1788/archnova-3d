@@ -69,6 +69,11 @@ class MockAuthRepository implements AuthRepository {
     _currentUser = null;
   }
 
+  @override
+  Future<void> requestPasswordReset(String email) async {
+    await Future<void>.delayed(AppConfig.mockLatency);
+  }
+
   AppUser _buildUser({required String email, String? fullName}) {
     final String normalized = email.trim().toLowerCase();
     final String displayName = (fullName?.trim().isNotEmpty ?? false)

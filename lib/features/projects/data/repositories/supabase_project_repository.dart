@@ -10,8 +10,9 @@ import '../models/project_mapper.dart';
 
 /// Production [ProjectRepository] backed by PostgREST + Row Level Security.
 ///
-/// Reads always filter by `owner_id` in addition to the RLS policy, so a
-/// misconfigured policy can never leak another account's data to the UI.
+/// Reads carry no `owner_id` filter: the `projects_select_member` policy already
+/// returns exactly the projects the caller owns or was invited to, and adding a
+/// client-side owner filter would hide every shared project.
 class SupabaseProjectRepository implements ProjectRepository {
   SupabaseProjectRepository(this._client);
 
@@ -19,12 +20,11 @@ class SupabaseProjectRepository implements ProjectRepository {
 
   @override
   Future<List<Project>> fetchProjects() async {
-    final String ownerId = _requireUserId();
+    _requireUserId();
     try {
       final List<Map<String, dynamic>> rows = await _client
           .from('projects')
           .select(projectSelectColumns)
-          .eq('owner_id', ownerId)
           .order('updated_at', ascending: false);
 
       return rows.map(projectFromRow).toList(growable: false);
@@ -38,12 +38,11 @@ class SupabaseProjectRepository implements ProjectRepository {
 
   @override
   Future<Project?> fetchProject(String id) async {
-    final String ownerId = _requireUserId();
+    _requireUserId();
     try {
       final Map<String, dynamic>? row = await _client
           .from('projects')
           .select(projectSelectColumns)
-          .eq('owner_id', ownerId)
           .eq('id', id)
           .maybeSingle();
 

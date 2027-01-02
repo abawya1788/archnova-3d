@@ -468,3 +468,40 @@ for that token even though the repo exists.
   `Sign in`/`تسجيل الدخول` (segmented tab, submit, and the demo rows). Pick by
   `bounding_box().y` — the submit sits between 380 and 760 px on a 1440 × 1000
   viewport; grabbing the last one silently signs in as the *Admin demo* row.
+
+## Live Supabase backend (Sprint 11)
+
+- `AppConfig.hasBackend` is the single switch: with `.env` present every
+  provider returns the Supabase repository, otherwise the in-memory mock. Never
+  branch on `kIsWeb` or on the environment for this.
+- `AppBootstrap` runs before `runApp`: `Supabase.initialize()`, then
+  `LanguageStore.load()`, so the first frame is already in the saved language.
+  Anything else that must exist before the first frame belongs there.
+- Team rows come from `project_members`. The PostgREST select **must** name the
+  constraint — `user:users!project_members_user_id_fkey(full_name)` — because
+  the table has two foreign keys into `users` (`user_id`, `invited_by`) and the
+  ambiguous embed fails with `PGRST201`, which looks like an infinite spinner
+  in the team sheet (`Invite` stays disabled while members load).
+- The `project_members_guard` trigger allows an owner-row delete only when the
+  parent project is already gone, otherwise deleting a project fails with
+  `23514 The owner cannot be removed…` from the cascade.
+- `projects_select_member` must include `owner_id = auth.uid()`; without it the
+  `INSERT … RETURNING` of a new project is rejected mid-transaction.
+- Sign-ups on a fresh project: `.test`/`.invalid` addresses are refused
+  (`email_address_invalid`) and the built-in SMTP relay rate-limits fast
+  (`429 over_email_send_rate_limit`). Seed accounts with
+  `python3 tool/create_supabase_user.py --email … --password …` (service role,
+  already confirmed) instead of driving the signup form.
+- Verify without a browser first: `SUPABASE_DB_URL=… python3 tool/verify_supabase.py`
+  covers accounts, session, tables, project + plot creation, floor-plan save,
+  membership visibility and the admin aggregate.
+- Browser walks (Playwright + `/usr/bin/chromium`):
+  - click `flt-semantics-placeholder` after every navigation before querying
+    the semantics tree, and again after each action that changes the route;
+  - filter textboxes by `bounding_box().y > 60`; stale widgets at `y ≈ 0` are
+    still listed and shift every index by two;
+  - dropdown menu items are not buttons — open the menu, then use
+    `ArrowDown`/`Enter` (the role picker needs exactly one `ArrowDown` for
+    *Viewer*);
+  - downloads: `page.on("download", …)` catches both the PDF (via
+    `Printing.sharePdf`) and the DXF blob.
