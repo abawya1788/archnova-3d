@@ -1047,7 +1047,10 @@ sentence and `errorKey` + `errorValues` hold the `{0}`/`{1}` template, so
 numbers substituted.
 
 The walk below ran against the local release build with the real Supabase
-project, signing up a throw-away account (`tool/e2e_sprint12.py`):
+project, signing up a throw-away account (`tool/e2e_sprint12.py`), and passed
+unchanged on the deployed site at <https://abawya1788.github.io/archnova-3d/>
+(`gh-pages` `eab4d0f`, `main.dart.js` sha256 `271c5f5f338cfe87793ce16d…`,
+checked byte for byte against the local build before the browser run):
 
 | Step | Result |
 | --- | --- |
