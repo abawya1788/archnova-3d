@@ -874,6 +874,22 @@ How it fits together:
 `AppText` — the app's replacement for `Text` — performs the lookup, so the
 common case is free: write the English sentence and add one dictionary line.
 
+### Verified on the live build
+
+| Custom sides, L-shaped plot | Admin dashboard |
+| --- | --- |
+| ![Arabic custom sides](docs/screenshots/70-live-sides-ar.png) | ![Arabic admin live](docs/screenshots/73-live-admin-ar.png) |
+
+*A walk through the deployed site on 2026-01-02: sign in, switch to Arabic,
+enter a six-side L-shaped boundary (N20 E10 S8 E12 S12 W22 → **344 m²**, the
+area the shoelace formula gives), save it, and the project page draws the same
+outline with its perimeter of 84 m. The admin demo account then reaches the
+Arabic admin dashboard.*
+
+Two defects surfaced only on that walk and are fixed: the compass picker
+printed `N/E/S/W` (now `ش/ق/ج/غ`), and the gap pill rendered the raw
+`Gap {0} m` key instead of the measured distance.
+
 ### Demo admin access
 
 The login screen lists two ready-made accounts. *Admin demo*
