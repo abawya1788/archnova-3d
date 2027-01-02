@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/project_role.dart';
 import '../../domain/entities/team_member.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Colour per role, so the badge and the avatar agree everywhere.
 Color roleColor(ProjectRole role) => switch (role) {
@@ -24,7 +25,7 @@ class TeamAvatar extends StatelessWidget {
     return CircleAvatar(
       radius: radius,
       backgroundColor: colour.withValues(alpha: 0.16),
-      child: Text(
+      child: AppText(
         member.initials,
         style: Theme.of(context).textTheme.labelMedium
             ?.copyWith(color: colour, fontWeight: FontWeight.w700),
@@ -58,7 +59,7 @@ class RoleBadge extends StatelessWidget {
             color: colour,
           ),
           const SizedBox(width: 5),
-          Text(
+          AppText(
             pending ? 'Invited · ${role.label}' : role.label,
             style: Theme.of(context).textTheme.labelSmall
                 ?.copyWith(color: colour, fontWeight: FontWeight.w600),

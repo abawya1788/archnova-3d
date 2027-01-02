@@ -24,8 +24,8 @@ class MaterialTierController extends Notifier<MaterialTier> {
 
 final materialTierProvider =
     NotifierProvider<MaterialTierController, MaterialTier>(
-  MaterialTierController.new,
-);
+      MaterialTierController.new,
+    );
 
 /// Engine switch: the Edge Function when the app is wired to a Supabase
 /// project, the bundled engine otherwise.
@@ -55,15 +55,18 @@ class AssistantController extends AsyncNotifier<LayoutProposal?> {
     String projectName = '',
   }) async {
     state = const AsyncValue<LayoutProposal?>.loading();
-    final LayoutAssistantRepository assistant =
-        ref.read(layoutAssistantProvider);
+    final LayoutAssistantRepository assistant = ref.read(
+      layoutAssistantProvider,
+    );
     state = await AsyncValue.guard(
-      () => assistant.propose(LayoutRequest(
-        land: land,
-        brief: brief,
-        tier: tier,
-        projectName: projectName,
-      )),
+      () => assistant.propose(
+        LayoutRequest(
+          land: land,
+          brief: brief,
+          tier: tier,
+          projectName: projectName,
+        ),
+      ),
     );
   }
 
@@ -71,9 +74,11 @@ class AssistantController extends AsyncNotifier<LayoutProposal?> {
   void reprice(MaterialTier tier) {
     final LayoutProposal? current = state.value;
     if (current == null) return;
-    state = AsyncValue<LayoutProposal?>.data(current.copyWith(
-      cost: CostEstimator.estimate(plan: current.plan, tier: tier),
-    ));
+    state = AsyncValue<LayoutProposal?>.data(
+      current.copyWith(
+        cost: CostEstimator.estimate(plan: current.plan, tier: tier),
+      ),
+    );
   }
 
   void clear() => state = const AsyncValue<LayoutProposal?>.data(null);
@@ -81,5 +86,5 @@ class AssistantController extends AsyncNotifier<LayoutProposal?> {
 
 final assistantControllerProvider =
     AsyncNotifierProvider<AssistantController, LayoutProposal?>(
-  AssistantController.new,
-);
+      AssistantController.new,
+    );

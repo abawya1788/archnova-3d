@@ -17,9 +17,11 @@ import '../../features/subscription/presentation/pages/subscription_page.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 import 'route_paths.dart';
+import '../../shared/widgets/app_text.dart';
 
-final GlobalKey<NavigatorState> _rootNavigatorKey =
-    GlobalKey<NavigatorState>(debugLabel: 'root');
+final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
+  debugLabel: 'root',
+);
 
 /// Bridges Riverpod auth state to go_router's [refreshListenable] without
 /// rebuilding the router (and losing navigation state) on every change.
@@ -156,7 +158,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
     ],
-    errorBuilder: (context, state) => _RouteNotFoundPage(location: state.uri.toString()),
+    errorBuilder: (context, state) =>
+        _RouteNotFoundPage(location: state.uri.toString()),
   );
 });
 
@@ -209,12 +212,15 @@ class _RouteNotFoundPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.explore_off_outlined,
-                  size: 56, color: theme.colorScheme.primary),
+              Icon(
+                Icons.explore_off_outlined,
+                size: 56,
+                color: theme.colorScheme.primary,
+              ),
               const SizedBox(height: 16),
-              Text('Page not found', style: theme.textTheme.headlineSmall),
+              AppText('Page not found', style: theme.textTheme.headlineSmall),
               const SizedBox(height: 8),
-              Text(
+              AppText(
                 location,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -225,8 +231,10 @@ class _RouteNotFoundPage extends StatelessWidget {
               FilledButton.icon(
                 onPressed: () => context.go(RoutePaths.projects),
                 icon: const Icon(Icons.dashboard_outlined),
-                label: const Text('Back to dashboard'),
-                style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                label: const AppText('Back to dashboard'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                ),
               ),
             ],
           ),

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../shared/widgets/app_text.dart';
+
 /// Pill-shaped segmented control that switches between sign in and sign up.
 class AuthModeSwitch extends StatelessWidget {
   const AuthModeSwitch({
@@ -71,7 +73,7 @@ class _Segment extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Center(
-              child: Text(
+              child: AppText(
                 label,
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: selected

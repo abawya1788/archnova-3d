@@ -31,8 +31,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a free user sees the free banner and every plan',
-      (tester) async {
+  testWidgets('a free user sees the free banner and every plan', (
+    tester,
+  ) async {
     await pumpPricing(tester);
 
     expect(find.text('Free plan'), findsOneWidget);
@@ -45,8 +46,9 @@ void main() {
     expect(find.text('Choose Explorer'), findsNothing);
   });
 
-  testWidgets('upgrading swaps the banner and marks the plan current',
-      (tester) async {
+  testWidgets('upgrading swaps the banner and marks the plan current', (
+    tester,
+  ) async {
     await pumpPricing(tester);
 
     await tester.tap(find.text('Upgrade to Architect'));

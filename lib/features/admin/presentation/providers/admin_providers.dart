@@ -14,7 +14,9 @@ final adminRepositoryProvider = Provider<AdminRepository>((ref) {
 });
 
 /// True when the numbers on screen are sample data, so the page can say so.
-final adminUsesMockDataProvider = Provider<bool>((ref) => AppConfig.useMockData);
+final adminUsesMockDataProvider = Provider<bool>(
+  (ref) => AppConfig.useMockData,
+);
 
 final adminOverviewProvider = FutureProvider<AdminOverview>((ref) {
   return ref.watch(adminRepositoryProvider).fetchOverview();

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/admin_overview.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Grouped bar chart of projects created and sign-ups per day.
 class ProjectsActivityChart extends StatelessWidget {
@@ -17,7 +18,7 @@ class ProjectsActivityChart extends StatelessWidget {
     final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.55);
 
     if (data.isEmpty) {
-      return Text('No activity yet', style: theme.textTheme.bodySmall);
+      return AppText('No activity yet', style: theme.textTheme.bodySmall);
     }
 
     final int maxValue = data.fold<int>(
@@ -36,7 +37,7 @@ class ProjectsActivityChart extends StatelessWidget {
             const SizedBox(width: 16),
             const _LegendDot(color: AppColors.accent, label: 'Sign-ups'),
             const Spacer(),
-            Text(
+            AppText(
               'last 7 days',
               style: theme.textTheme.labelSmall?.copyWith(color: muted),
             ),
@@ -75,10 +76,11 @@ class ProjectsActivityChart extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Text(
+                        AppText(
                           day.label,
-                          style:
-                              theme.textTheme.labelSmall?.copyWith(color: muted),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: muted,
+                          ),
                         ),
                       ],
                     ),
@@ -107,8 +109,9 @@ class _Bar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double height =
-        math.max(4, (value / maxValue) * maxHeight).toDouble();
+    final double height = math
+        .max(4, (value / maxValue) * maxHeight)
+        .toDouble();
 
     return Tooltip(
       message: '$value',
@@ -141,7 +144,7 @@ class _LegendDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
+        AppText(label, style: Theme.of(context).textTheme.labelSmall),
       ],
     );
   }

@@ -98,17 +98,15 @@ void main() {
       expect(read.rooms.last.kind, RoomKind.kitchen);
 
       final Room living = read.rooms.first;
-      final RoomOpening door =
-          living.openingsOn(WallSide.south).singleWhere(
-                (RoomOpening o) => o.kind == OpeningKind.door,
-              );
+      final RoomOpening door = living
+          .openingsOn(WallSide.south)
+          .singleWhere((RoomOpening o) => o.kind == OpeningKind.door);
       expect(door.offset, closeTo(2, 0.001));
       expect(door.width, closeTo(1.2, 0.001));
 
-      final RoomOpening window =
-          living.openingsOn(WallSide.north).singleWhere(
-                (RoomOpening o) => o.kind == OpeningKind.window,
-              );
+      final RoomOpening window = living
+          .openingsOn(WallSide.north)
+          .singleWhere((RoomOpening o) => o.kind == OpeningKind.window);
       expect(window.offset, closeTo(3, 0.001));
       expect(window.width, closeTo(2.4, 0.001));
 
@@ -127,8 +125,10 @@ void main() {
         plan: plan,
       );
 
-      final DxfImportOutcome outcome =
-          const DxfImportService().importInto(dxf: dxf, land: land);
+      final DxfImportOutcome outcome = const DxfImportService().importInto(
+        dxf: dxf,
+        land: land,
+      );
 
       expect(outcome.roomCount, 2);
       expect(outcome.zoneCount, 1);
@@ -164,8 +164,10 @@ void main() {
         ),
       );
 
-      final DxfImportOutcome outcome =
-          const DxfImportService().importInto(dxf: shifted, land: land);
+      final DxfImportOutcome outcome = const DxfImportService().importInto(
+        dxf: shifted,
+        land: land,
+      );
 
       expect(outcome.plan.rooms.first.x, closeTo(2, 0.001));
       expect(outcome.plan.rooms.first.y, closeTo(2, 0.001));
@@ -173,24 +175,31 @@ void main() {
     });
 
     test('a drawing bigger than the land is reported, not squeezed', () {
-      final LandPlot smallLand =
-          LandPlot.rectangle(widthMeters: 12, lengthMeters: 12);
+      final LandPlot smallLand = LandPlot.rectangle(
+        widthMeters: 12,
+        lengthMeters: 12,
+      );
       final String dxf = PlanDxfWriter.build(
         projectName: 'Too big',
         land: land,
         plan: samplePlan(),
       );
 
-      final DxfImportOutcome outcome =
-          const DxfImportService().importInto(dxf: dxf, land: smallLand);
+      final DxfImportOutcome outcome = const DxfImportService().importInto(
+        dxf: dxf,
+        land: smallLand,
+      );
 
       expect(outcome.plan.rooms.first.width, closeTo(8, 0.001));
       expect(outcome.errors, isNotEmpty);
-      expect(outcome.errors.map((RuleViolation v) => v.code), contains(
-        anyOf('room_outside_plot', 'room_in_setback'),
-      ));
       expect(
-        outcome.notes.any((String note) => note.contains('larger than the land')),
+        outcome.errors.map((RuleViolation v) => v.code),
+        contains(anyOf('room_outside_plot', 'room_in_setback')),
+      );
+      expect(
+        outcome.notes.any(
+          (String note) => note.contains('larger than the land'),
+        ),
         isTrue,
       );
     });
@@ -198,7 +207,8 @@ void main() {
 
   group('units and robustness', () {
     test('a millimetre drawing is converted to metres', () {
-      const String millimetres = '0\r\nSECTION\r\n2\r\nHEADER\r\n'
+      const String millimetres =
+          '0\r\nSECTION\r\n2\r\nHEADER\r\n'
           '9\r\n\$INSUNITS\r\n70\r\n4\r\n0\r\nENDSEC\r\n'
           '0\r\nSECTION\r\n2\r\nENTITIES\r\n'
           '0\r\nLWPOLYLINE\r\n8\r\nROOMS\r\n70\r\n1\r\n'
@@ -210,14 +220,12 @@ void main() {
 
       expect(read.rooms.single.width, closeTo(5, 0.001));
       expect(read.rooms.single.height, closeTo(4, 0.001));
-      expect(
-        read.notes.any((String note) => note.contains('units')),
-        isTrue,
-      );
+      expect(read.notes.any((String note) => note.contains('units')), isTrue);
     });
 
     test('LWPOLYLINE rooms are accepted', () {
-      const String lwpolyline = '0\r\nSECTION\r\n2\r\nENTITIES\r\n'
+      const String lwpolyline =
+          '0\r\nSECTION\r\n2\r\nENTITIES\r\n'
           '0\r\nLWPOLYLINE\r\n8\r\nROOMS\r\n70\r\n1\r\n'
           '10\r\n0\r\n20\r\n0\r\n10\r\n5\r\n20\r\n0\r\n'
           '10\r\n5\r\n20\r\n4\r\n10\r\n0\r\n20\r\n4\r\n'
@@ -239,17 +247,21 @@ void main() {
 
     test('a DXF without an ENTITIES section is rejected', () {
       expect(
-        () => PlanDxfReader.read('0\r\nSECTION\r\n2\r\nHEADER\r\n0\r\nENDSEC\r\n'
-            '0\r\nEOF\r\n'),
+        () => PlanDxfReader.read(
+          '0\r\nSECTION\r\n2\r\nHEADER\r\n0\r\nENDSEC\r\n'
+          '0\r\nEOF\r\n',
+        ),
         throwsA(isA<DxfFormatException>()),
       );
     });
 
     test('the checked-in sample imports cleanly', () {
-      final String source =
-          File('docs/samples/villa-rosa.dxf').readAsStringSync();
-      final DxfImportOutcome outcome =
-          const DxfImportService().importInto(dxf: source, land: land);
+      final String source = File('docs/samples/villa-rosa.dxf')
+          .readAsStringSync();
+      final DxfImportOutcome outcome = const DxfImportService().importInto(
+        dxf: source,
+        land: land,
+      );
 
       expect(outcome.roomCount, greaterThan(0));
       expect(outcome.plan.rooms.every((Room room) => room.hasDoor), isTrue);

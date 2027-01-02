@@ -54,8 +54,9 @@ void main() {
   });
 
   test('unknown values fall back instead of throwing', () {
-    final UserSubscription subscription =
-        UserSubscription.fromRow(<String, dynamic>{'plan': 'enterprise'});
+    final UserSubscription subscription = UserSubscription.fromRow(
+      <String, dynamic>{'plan': 'enterprise'},
+    );
 
     expect(subscription.planId, 'enterprise');
     expect(subscription.appPlanId, 'enterprise');

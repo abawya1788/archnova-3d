@@ -7,8 +7,7 @@ import 'package:archnova_3d/features/projects/domain/entities/land_plot.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-LandPlot land() =>
-    LandPlot.rectangle(widthMeters: 20, lengthMeters: 30);
+LandPlot land() => LandPlot.rectangle(widthMeters: 20, lengthMeters: 30);
 
 Room room({
   String id = 'rm_1',
@@ -29,9 +28,9 @@ Room room({
 }
 
 FloorPlanController controllerWith(Room seeded) => FloorPlanController(
-      land: land(),
-      savedPlan: FloorPlan(rooms: <Room>[seeded]),
-    )..selectRoom(seeded.id);
+  land: land(),
+  savedPlan: FloorPlan(rooms: <Room>[seeded]),
+)..selectRoom(seeded.id);
 
 void main() {
   group('moving a room', () {
@@ -60,14 +59,16 @@ void main() {
       expect(back.y, 0);
     });
 
-    test('marks the draft dirty and reports no change when the target is the same',
-        () {
-      final FloorPlanController controller = controllerWith(room());
-      expect(controller.isDirty, isFalse);
-      expect(controller.moveRoom('rm_1', 6, 6), isTrue);
-      expect(controller.isDirty, isTrue);
-      expect(controller.moveRoom('rm_1', 6, 6), isFalse);
-    });
+    test(
+      'marks the draft dirty and reports no change when the target is the same',
+      () {
+        final FloorPlanController controller = controllerWith(room());
+        expect(controller.isDirty, isFalse);
+        expect(controller.moveRoom('rm_1', 6, 6), isTrue);
+        expect(controller.isDirty, isTrue);
+        expect(controller.moveRoom('rm_1', 6, 6), isFalse);
+      },
+    );
 
     test('ignores unknown rooms', () {
       final FloorPlanController controller = controllerWith(room());
@@ -143,7 +144,9 @@ void main() {
   });
 
   group('3D view', () {
-    testWidgets('renders a scene for a plan and orbits on drag', (tester) async {
+    testWidgets('renders a scene for a plan and orbits on drag', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(900, 700);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);

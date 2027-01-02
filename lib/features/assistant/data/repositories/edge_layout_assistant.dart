@@ -50,17 +50,26 @@ class EdgeLayoutAssistant implements LayoutAssistantRepository {
       );
     }
 
-    final List<String> notes = <String>[...request.brief.notes, ...parsed.notes];
+    final List<String> notes = <String>[
+      ...request.brief.notes,
+      ...parsed.notes,
+    ];
     FloorPlan plan = parsed.plan;
 
-    final List<RuleViolation> violations =
-        BuildingRules.validate(plan: plan, land: request.land);
+    final List<RuleViolation> violations = BuildingRules.validate(
+      plan: plan,
+      land: request.land,
+    );
     if (BuildingRules.errorsOf(violations).isNotEmpty) {
-      final LayoutDraft fallback =
-          LayoutGenerator.generate(land: request.land, brief: request.brief);
-      notes.add('The model layout broke the building rules '
-          '(${BuildingRules.errorsOf(violations).length} issues), so the local '
-          'engine produced this plan instead.');
+      final LayoutDraft fallback = LayoutGenerator.generate(
+        land: request.land,
+        brief: request.brief,
+      );
+      notes.add(
+        'The model layout broke the building rules '
+        '(${BuildingRules.errorsOf(violations).length} issues), so the local '
+        'engine produced this plan instead.',
+      );
       if (fallback.isEmpty) {
         throw const AssistantFailure(
           'The model layout did not fit this plot and no alternative could be '
@@ -91,10 +100,12 @@ class EdgeLayoutAssistant implements LayoutAssistantRepository {
         'width_m': request.land.widthMeters,
         'length_m': request.land.lengthMeters,
         'boundary_corners': request.land.corners
-            .map((point) => <double>[
-                  double.parse(point.x.toStringAsFixed(2)),
-                  double.parse(point.y.toStringAsFixed(2)),
-                ])
+            .map(
+              (point) => <double>[
+                double.parse(point.x.toStringAsFixed(2)),
+                double.parse(point.y.toStringAsFixed(2)),
+              ],
+            )
             .toList(growable: false),
       },
       'brief': request.brief.toJson(),

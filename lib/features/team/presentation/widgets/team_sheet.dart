@@ -8,6 +8,8 @@ import '../../domain/entities/team_member.dart';
 import '../../domain/team_rules.dart';
 import '../providers/team_providers.dart';
 import 'role_badge.dart';
+import '../../../../shared/widgets/app_text.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Dialog for inviting collaborators and changing their roles.
 ///
@@ -157,11 +159,11 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text(
+                        AppText(
                           'Share ${widget.projectName}',
                           style: theme.textTheme.titleLarge,
                         ),
-                        Text(
+                        AppText(
                           'You are the ${myRole.label.toLowerCase()} of this '
                           'project.',
                           style: theme.textTheme.labelSmall?.copyWith(
@@ -174,7 +176,7 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: context.tr('Close'),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close),
                   ),
@@ -222,7 +224,7 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text('Invite'),
+                            : const AppText('Invite'),
                       ),
                     ],
                   ),
@@ -273,12 +275,12 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text('Invite'),
+                            : const AppText('Invite'),
                       ),
                     ],
                   ),
                 const SizedBox(height: 6),
-                Text(
+                AppText(
                   _role.description,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
@@ -309,14 +311,14 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
                 ),
               ],
               const SizedBox(height: 20),
-              Text('People with access', style: theme.textTheme.titleSmall),
+              AppText('People with access', style: theme.textTheme.titleSmall),
               const SizedBox(height: 8),
               membersAsync.when(
                 loading: () => const Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
                   child: LinearProgressIndicator(minHeight: 2),
                 ),
-                error: (Object error, StackTrace _) => Text(
+                error: (Object error, StackTrace _) => AppText(
                   'Could not load the team ($error)',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: AppColors.danger,
@@ -324,7 +326,7 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
                 ),
                 data: (List<TeamMember> members) {
                   if (members.isEmpty) {
-                    return Text(
+                    return AppText(
                       'Nobody is listed yet. The first invite appears here.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurface.withValues(
@@ -360,7 +362,7 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
+                    AppText(
                       'What each role can do',
                       style: theme.textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w700,
@@ -376,7 +378,7 @@ class _TeamSheetState extends ConsumerState<TeamSheet> {
                             RoleBadge(role: role),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 role.description,
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: theme.colorScheme.onSurface.withValues(
@@ -421,14 +423,14 @@ class _MemberRow extends StatelessWidget {
     final Widget identity = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
+        AppText(
           member.displayName,
           style: theme.textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.w600,
           ),
           overflow: TextOverflow.ellipsis,
         ),
-        Text(
+        AppText(
           member.email,
           style: theme.textTheme.labelSmall?.copyWith(
             color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
@@ -442,7 +444,7 @@ class _MemberRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         if (member.isPending) ...<Widget>[
-          Text(
+          AppText(
             'Pending invite',
             style: theme.textTheme.labelSmall?.copyWith(
               color: AppColors.amber,
@@ -463,7 +465,7 @@ class _MemberRow extends StatelessWidget {
           RoleBadge(role: member.role, pending: member.isPending),
         if (canManage && !member.isOwner)
           IconButton(
-            tooltip: 'Remove ${member.displayName}',
+            tooltip: context.tr('Remove ${member.displayName}'),
             onPressed: onRemove,
             icon: const Icon(Icons.person_remove_outlined, size: 18),
             color: AppColors.danger,
@@ -500,7 +502,7 @@ class _MemberRow extends StatelessWidget {
           Expanded(child: identity),
           const SizedBox(width: 8),
           if (member.isPending) ...<Widget>[
-            Text(
+            AppText(
               'Pending invite',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: AppColors.amber,
@@ -521,7 +523,7 @@ class _MemberRow extends StatelessWidget {
             RoleBadge(role: member.role, pending: member.isPending),
           if (canManage && !member.isOwner) ...<Widget>[
             IconButton(
-              tooltip: 'Remove ${member.displayName}',
+              tooltip: context.tr('Remove ${member.displayName}'),
               onPressed: onRemove,
               icon: const Icon(Icons.person_remove_outlined, size: 18),
               color: AppColors.danger,
@@ -577,7 +579,7 @@ class _RolePicker extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Text(role.label),
+                    AppText(role.label),
                     if (!compact) ...<Widget>[
                       const SizedBox(width: 6),
                       Icon(_icon(role), size: 14),
@@ -624,7 +626,7 @@ class _Notice extends StatelessWidget {
           Icon(icon, size: 15, color: colour),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: AppText(
               message,
               style: theme.textTheme.labelSmall?.copyWith(color: colour),
             ),

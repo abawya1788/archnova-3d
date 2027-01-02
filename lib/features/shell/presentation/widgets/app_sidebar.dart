@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/app_config.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_logo.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import 'app_nav_destinations.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Desktop / tablet navigation rail with the brand at the top and the account
 /// block pinned to the bottom.
@@ -43,8 +45,7 @@ class AppSidebar extends ConsumerWidget {
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: extended ? 6 : 0),
                 child: Align(
-                  alignment:
-                      extended ? Alignment.centerLeft : Alignment.center,
+                  alignment: extended ? Alignment.centerLeft : Alignment.center,
                   child: extended
                       ? const AppLogo(markSize: 38)
                       : const AppLogo(markSize: 36, showWordmark: false),
@@ -68,8 +69,8 @@ class AppSidebar extends ConsumerWidget {
               Padding(
                 padding: EdgeInsets.only(top: extended ? 0 : 8),
                 child: extended
-                    ? Text(
-                        'v${AppConfig.appVersion} · Sprint 9',
+                    ? AppText(
+                        'v${AppConfig.appVersion} · Sprint 10',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: scheme.onSurface.withValues(alpha: 0.4),
@@ -106,8 +107,9 @@ class _SidebarTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final Color contentColor =
-        selected ? scheme.primary : scheme.onSurface.withValues(alpha: 0.68);
+    final Color contentColor = selected
+        ? scheme.primary
+        : scheme.onSurface.withValues(alpha: 0.68);
 
     final Widget tile = Container(
       padding: EdgeInsets.symmetric(
@@ -128,16 +130,18 @@ class _SidebarTile extends StatelessWidget {
       child: extended
           ? Row(
               children: [
-                Icon(selected ? item.selectedIcon : item.icon,
-                    size: 20, color: contentColor),
+                Icon(
+                  selected ? item.selectedIcon : item.icon,
+                  size: 20,
+                  color: contentColor,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     item.label,
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: contentColor,
-                      fontWeight:
-                          selected ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
                 ),
@@ -153,13 +157,16 @@ class _SidebarTile extends StatelessWidget {
               ],
             )
           : Center(
-              child: Icon(selected ? item.selectedIcon : item.icon,
-                  size: 22, color: contentColor),
+              child: Icon(
+                selected ? item.selectedIcon : item.icon,
+                size: 22,
+                color: contentColor,
+              ),
             ),
     );
 
     return Tooltip(
-      message: extended ? '' : item.label,
+      message: extended ? '' : context.tr(item.label),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(14),
@@ -188,10 +195,13 @@ class _SignOutTile extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
-            Icon(Icons.logout,
-                size: 18, color: scheme.onSurface.withValues(alpha: 0.6)),
+            Icon(
+              Icons.logout,
+              size: 18,
+              color: scheme.onSurface.withValues(alpha: 0.6),
+            ),
             const SizedBox(width: 12),
-            Text(
+            AppText(
               'Sign out',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurface.withValues(alpha: 0.6),

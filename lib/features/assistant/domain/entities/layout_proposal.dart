@@ -36,12 +36,11 @@ class LayoutProposal {
     CostEstimate? cost,
     String? source,
     List<String>? notes,
-  }) =>
-      LayoutProposal(
-        plan: plan ?? this.plan,
-        brief: brief,
-        cost: cost ?? this.cost,
-        source: source ?? this.source,
-        notes: notes ?? this.notes,
-      );
+  }) => LayoutProposal(
+    plan: plan ?? this.plan,
+    brief: brief,
+    cost: cost ?? this.cost,
+    source: source ?? this.source,
+    notes: notes ?? this.notes,
+  );
 }

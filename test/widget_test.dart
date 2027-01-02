@@ -33,8 +33,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('splash shows the brand and leads to the login screen',
-      (tester) async {
+  testWidgets('splash shows the brand and leads to the login screen', (
+    tester,
+  ) async {
     useDesktopSurface(tester);
     await tester.pumpWidget(const ProviderScope(child: ArchNovaApp()));
     await tester.pump();
@@ -47,8 +48,9 @@ void main() {
     expect(find.text('Continue with Google'), findsOneWidget);
   });
 
-  testWidgets('signing in opens the dashboard with mock projects',
-      (tester) async {
+  testWidgets('signing in opens the dashboard with mock projects', (
+    tester,
+  ) async {
     useDesktopSurface(tester);
     await launchAndReachLogin(tester);
 
@@ -63,8 +65,9 @@ void main() {
     expect(find.text('Cascade Courtyard House'), findsOneWidget);
   });
 
-  testWidgets('login screen renders without overflow on a phone',
-      (tester) async {
+  testWidgets('login screen renders without overflow on a phone', (
+    tester,
+  ) async {
     usePhoneSurface(tester);
     await launchAndReachLogin(tester);
 

@@ -13,6 +13,7 @@ import '../../domain/entities/user_subscription.dart';
 import '../providers/billing_controller.dart';
 import '../providers/subscription_providers.dart';
 import '../widgets/plan_card.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Pricing screen backed by Stripe Checkout.
 ///
@@ -54,10 +55,11 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
     final List<SubscriptionPlan> plans = ref.watch(subscriptionPlansProvider);
     final BillingCycle cycle = ref.watch(billingCycleProvider);
     final BillingState billing = ref.watch(billingControllerProvider);
-    final AsyncValue<UserSubscription> subscriptionAsync =
-        ref.watch(currentSubscriptionProvider);
-    final UserSubscription subscription = subscriptionAsync.value ??
-        const UserSubscription.free();
+    final AsyncValue<UserSubscription> subscriptionAsync = ref.watch(
+      currentSubscriptionProvider,
+    );
+    final UserSubscription subscription =
+        subscriptionAsync.value ?? const UserSubscription.free();
     final SubscriptionPlan current = ref.watch(currentPlanProvider);
     final ThemeData theme = Theme.of(context);
 
@@ -69,7 +71,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+        ..showSnackBar(SnackBar(content: AppText(message)));
       ref.read(billingControllerProvider.notifier).acknowledge();
     });
 
@@ -92,20 +94,20 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'Subscription',
-                            style:
-                                MediaQuery.sizeOf(context).width < 600
-                                    ? theme.textTheme.headlineSmall
-                                    : theme.textTheme.headlineMedium,
+                            style: MediaQuery.sizeOf(context).width < 600
+                                ? theme.textTheme.headlineSmall
+                                : theme.textTheme.headlineMedium,
                           ),
                           const SizedBox(height: 6),
-                          Text(
+                          AppText(
                             'You are on ${current.name}. Upgrade for 3D '
                             'walkthroughs, map drawing and AI layout help.',
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.62),
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: 0.62,
+                              ),
                             ),
                           ),
                         ],
@@ -127,12 +129,14 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
                 Center(child: _BillingToggle(cycle: cycle)),
                 const SizedBox(height: 8),
                 Center(
-                  child: Text(
+                  child: AppText(
                     cycle == BillingCycle.yearly
                         ? 'Two months free when billed yearly'
                         : 'Switch to yearly and save up to 21%',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.55,
+                      ),
                     ),
                   ),
                 ),
@@ -148,7 +152,8 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
                         cycle: cycle,
                         onSelect: onSelect,
                         isCurrent: plan.id == current.id,
-                        isBusy: billing.isBusy &&
+                        isBusy:
+                            billing.isBusy &&
                             billing.pendingPlan?.id == plan.id,
                       ),
                   ],
@@ -195,17 +200,21 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
                   borderColor: AppColors.primary.withValues(alpha: 0.18),
                   child: Row(
                     children: [
-                      const Icon(Icons.info_outline,
-                          color: AppColors.primary, size: 20),
+                      const Icon(
+                        Icons.info_outline,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           'Payments are handled by Stripe Checkout. ArchNova '
                           'never sees your card; you can cancel or change the '
                           'card from the customer portal at any time.',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.7),
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.7,
+                            ),
                             height: 1.45,
                           ),
                         ),
@@ -278,7 +287,7 @@ class _ToggleOption extends StatelessWidget {
           color: selected ? theme.colorScheme.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
         ),
-        child: Text(
+        child: AppText(
           label,
           style: theme.textTheme.labelLarge?.copyWith(
             color: selected
@@ -323,9 +332,9 @@ class _PerkCard extends StatelessWidget {
             child: Icon(icon, color: accent, size: 20),
           ),
           const SizedBox(height: 14),
-          Text(title, style: theme.textTheme.titleSmall),
+          AppText(title, style: theme.textTheme.titleSmall),
           const SizedBox(height: 6),
-          Text(
+          AppText(
             message,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
@@ -362,8 +371,9 @@ class _CurrentPlanBanner extends StatelessWidget {
 
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      borderColor: (paid ? AppColors.accent : AppColors.primary)
-          .withValues(alpha: 0.28),
+      borderColor: (paid ? AppColors.accent : AppColors.primary).withValues(
+        alpha: 0.28,
+      ),
       child: Row(
         children: [
           Icon(
@@ -377,12 +387,14 @@ class _CurrentPlanBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  paid ? '$planName · ${subscription.status.label}' : 'Free plan',
+                AppText(
+                  paid
+                      ? '$planName · ${subscription.status.label}'
+                      : 'Free plan',
                   style: theme.textTheme.titleSmall,
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   _caption(),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
@@ -395,7 +407,7 @@ class _CurrentPlanBanner extends StatelessWidget {
             const SizedBox(width: 8),
             TextButton(
               onPressed: isBusy ? null : onManage,
-              child: const Text('Manage billing'),
+              child: const AppText('Manage billing'),
             ),
           ],
         ],
@@ -411,8 +423,8 @@ class _CurrentPlanBanner extends StatelessWidget {
     final String renewal = end == null
         ? 'Renews automatically.'
         : '${subscription.cancelAtPeriodEnd ? 'Ends' : 'Renews'} on '
-            '${end.day.toString().padLeft(2, '0')}/'
-            '${end.month.toString().padLeft(2, '0')}/${end.year}.';
+              '${end.day.toString().padLeft(2, '0')}/'
+              '${end.month.toString().padLeft(2, '0')}/${end.year}.';
     return 'Billed ${subscription.cycle.label.toLowerCase()} · $renewal';
   }
 }

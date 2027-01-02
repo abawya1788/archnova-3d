@@ -7,9 +7,19 @@ import '../../domain/repositories/auth_repository.dart';
 ///
 /// Rules:
 /// * any email + a password of 6+ characters signs in;
-/// * emails starting with `admin` are granted the admin role;
+/// * the demo accounts below are always recognised, and any address starting
+///   with `admin` is granted the admin role;
 /// * the session is kept in memory, so a page refresh signs the user out.
 class MockAuthRepository implements AuthRepository {
+  /// Ready-made account for the regular demo tour.
+  static const String demoEmail = 'demo@archnova.com';
+
+  /// Ready-made account that lands on the admin dashboard.
+  static const String adminEmail = 'admin@archnova.dev';
+
+  /// Shared password for both demo accounts.
+  static const String demoPassword = 'archnova123';
+
   AppUser? _currentUser;
 
   @override
@@ -69,16 +79,16 @@ class MockAuthRepository implements AuthRepository {
       id: 'usr_${normalized.hashCode.toUnsigned(32)}',
       email: normalized,
       fullName: displayName,
-      isAdmin: normalized.startsWith('admin'),
+      isAdmin: normalized.startsWith('admin') || normalized == adminEmail,
       createdAt: DateTime.now(),
     );
   }
 
   String _nameFromEmail(String email) {
-    final String localPart = email.split('@').first.replaceAll(
-          RegExp(r'[._-]+'),
-          ' ',
-        );
+    final String localPart = email
+        .split('@')
+        .first
+        .replaceAll(RegExp(r'[._-]+'), ' ');
     return localPart
         .split(' ')
         .where((word) => word.isNotEmpty)

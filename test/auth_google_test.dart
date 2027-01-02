@@ -26,24 +26,26 @@ void main() {
     expect(session.isSubmitting, isFalse);
   });
 
-  test('a disabled provider surfaces a message and stops the spinner',
-      () async {
-    final ProviderContainer container = ProviderContainer(
-      overrides: [
-        authRepositoryProvider.overrideWithValue(_FailingOAuthRepository()),
-      ],
-    );
-    addTearDown(container.dispose);
+  test(
+    'a disabled provider surfaces a message and stops the spinner',
+    () async {
+      final ProviderContainer container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(_FailingOAuthRepository()),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    final bool signedIn = await container
-        .read(authControllerProvider.notifier)
-        .signInWithGoogle();
+      final bool signedIn = await container
+          .read(authControllerProvider.notifier)
+          .signInWithGoogle();
 
-    expect(signedIn, isFalse);
-    final AuthSession session = container.read(authControllerProvider);
-    expect(session.isSubmitting, isFalse);
-    expect(session.errorMessage, contains('Google provider is disabled'));
-  });
+      expect(signedIn, isFalse);
+      final AuthSession session = container.read(authControllerProvider);
+      expect(session.isSubmitting, isFalse);
+      expect(session.errorMessage, contains('Google provider is disabled'));
+    },
+  );
 
   test('a web hand-off keeps the spinner off and reports no error', () async {
     final ProviderContainer container = ProviderContainer(

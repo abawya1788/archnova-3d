@@ -16,7 +16,10 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  Future<void> pumpEditor(WidgetTester tester, ValueSetter<LandPlot> onChanged) {
+  Future<void> pumpEditor(
+    WidgetTester tester,
+    ValueSetter<LandPlot> onChanged,
+  ) {
     return tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -32,13 +35,16 @@ void main() {
   Rect editorCanvas(WidgetTester tester) =>
       tester.getRect(find.byKey(editorCanvasKey));
 
-  testWidgets('dragging on the grid traces a valid polygon', (WidgetTester tester) async {
+  testWidgets('dragging on the grid traces a valid polygon', (
+    WidgetTester tester,
+  ) async {
     LandPlot? latest;
     await pumpEditor(tester, (LandPlot land) => latest = land);
 
     final Rect canvas = editorCanvas(tester);
-    final TestGesture gesture =
-        await tester.startGesture(canvas.topLeft + const Offset(40, 40));
+    final TestGesture gesture = await tester.startGesture(
+      canvas.topLeft + const Offset(40, 40),
+    );
     await gesture.moveTo(canvas.topLeft + const Offset(240, 40));
     await gesture.moveTo(canvas.topLeft + const Offset(240, 260));
     await gesture.moveTo(canvas.topLeft + const Offset(60, 260));
@@ -53,8 +59,9 @@ void main() {
     expect(latest!.perimeterMeters, greaterThan(0));
   });
 
-  testWidgets('tapping adds single corners and undo/clear remove them',
-      (WidgetTester tester) async {
+  testWidgets('tapping adds single corners and undo/clear remove them', (
+    WidgetTester tester,
+  ) async {
     LandPlot? latest;
     await pumpEditor(tester, (LandPlot land) => latest = land);
 
@@ -81,8 +88,9 @@ void main() {
     expect(latest!.points, isEmpty);
   });
 
-  testWidgets('the project form locks creation until a boundary is valid',
-      (WidgetTester tester) async {
+  testWidgets('the project form locks creation until a boundary is valid', (
+    WidgetTester tester,
+  ) async {
     useTabletSurface(tester);
     await tester.pumpWidget(
       const ProviderScope(child: MaterialApp(home: NewProjectPage())),
@@ -90,8 +98,8 @@ void main() {
     await tester.pumpAndSettle();
 
     GradientButton createButton() => tester.widget<GradientButton>(
-          find.widgetWithText(GradientButton, 'Save land & create project'),
-        );
+      find.widgetWithText(GradientButton, 'Save land & create project'),
+    );
 
     expect(createButton().onPressed, isNotNull);
 

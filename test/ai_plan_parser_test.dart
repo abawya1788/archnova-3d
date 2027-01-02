@@ -96,8 +96,13 @@ void main() {
     test('throws a typed failure when nothing usable comes back', () {
       expect(
         () => PlanPayloadParser.parse(<String, dynamic>{'rooms': <dynamic>[]}),
-        throwsA(isA<AssistantFailure>()
-            .having((AssistantFailure f) => f.code, 'code', 'bad_response')),
+        throwsA(
+          isA<AssistantFailure>().having(
+            (AssistantFailure f) => f.code,
+            'code',
+            'bad_response',
+          ),
+        ),
       );
       expect(
         () => PlanPayloadParser.parse('plain text'),

@@ -154,7 +154,8 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   String _displayName(String? fromRow, User user) {
-    final String? name = fromRow ??
+    final String? name =
+        fromRow ??
         (user.userMetadata?['full_name'] as String?) ??
         (user.userMetadata?['name'] as String?);
     if (name != null && name.trim().isNotEmpty) return name.trim();

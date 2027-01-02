@@ -9,11 +9,7 @@ import '../../../../core/geometry/plot_geometry.dart';
 /// The land is always fully visible, so the editor works the same on a phone
 /// and on a wide desktop canvas without a zoom control.
 class PlanView {
-  PlanView({
-    required this.corners,
-    required this.size,
-    this.padding = 28,
-  }) {
+  PlanView({required this.corners, required this.size, this.padding = 28}) {
     final PlotBounds bounds = PlotBounds.of(corners);
     final double widthMeters = math.max(bounds.width, 1);
     final double heightMeters = math.max(bounds.height, 1);
@@ -36,18 +32,27 @@ class PlanView {
   late final double originX;
   late final double originY;
 
-  Offset toPx(PlotPoint point) => Offset(originX + point.x * scale, originY + point.y * scale);
+  Offset toPx(PlotPoint point) =>
+      Offset(originX + point.x * scale, originY + point.y * scale);
 
-  Offset toPxXY(double x, double y) => Offset(originX + x * scale, originY + y * scale);
+  Offset toPxXY(double x, double y) =>
+      Offset(originX + x * scale, originY + y * scale);
 
   double lengthToPx(double meters) => meters * scale;
 
   /// Canvas position back to plot metres, used by the gesture handlers.
-  PlotPoint toPlot(Offset offset) =>
-      PlotPoint(x: (offset.dx - originX) / scale, y: (offset.dy - originY) / scale);
+  PlotPoint toPlot(Offset offset) => PlotPoint(
+    x: (offset.dx - originX) / scale,
+    y: (offset.dy - originY) / scale,
+  );
 
   Rect rectToPx(double x, double y, double width, double height) =>
-      Rect.fromLTWH(originX + x * scale, originY + y * scale, width * scale, height * scale);
+      Rect.fromLTWH(
+        originX + x * scale,
+        originY + y * scale,
+        width * scale,
+        height * scale,
+      );
 
   Path get landPath {
     final Path path = Path();

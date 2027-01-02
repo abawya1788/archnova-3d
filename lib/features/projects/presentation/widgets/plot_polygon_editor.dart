@@ -7,6 +7,7 @@ import '../../../../core/geometry/plot_geometry.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/land_plot.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Identifies the drawing surface, so tests and overlays can target it.
 const Key editorCanvasKey = ValueKey<String>('plot-editor-canvas');
@@ -129,7 +130,7 @@ class _PlotPolygonEditorState extends State<PlotPolygonEditor> {
             ),
             const SizedBox(width: 6),
             Expanded(
-              child: Text(
+              child: AppText(
                 'Drag to trace the boundary · tap to drop a corner',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
@@ -139,20 +140,21 @@ class _PlotPolygonEditorState extends State<PlotPolygonEditor> {
             TextButton.icon(
               onPressed: _points.isEmpty ? null : _undo,
               icon: const Icon(Icons.undo, size: 16),
-              label: const Text('Undo'),
+              label: const AppText('Undo'),
             ),
             TextButton.icon(
               onPressed: _points.isEmpty ? null : _clear,
               icon: const Icon(Icons.delete_outline, size: 16),
-              label: const Text('Clear'),
+              label: const AppText('Clear'),
             ),
           ],
         ),
         const SizedBox(height: 8),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
-            final _CanvasGeometry geometry =
-                _CanvasGeometry.fit(constraints.maxWidth);
+            final _CanvasGeometry geometry = _CanvasGeometry.fit(
+              constraints.maxWidth,
+            );
 
             return Center(
               child: SizedBox(
@@ -184,8 +186,9 @@ class _PlotPolygonEditorState extends State<PlotPolygonEditor> {
                                 geometry: geometry,
                                 gridColor: theme.colorScheme.onSurface
                                     .withValues(alpha: 0.12),
-                                fillColor:
-                                    AppColors.primary.withValues(alpha: 0.18),
+                                fillColor: AppColors.primary.withValues(
+                                  alpha: 0.18,
+                                ),
                                 strokeColor: AppColors.primary,
                               ),
                             ),
@@ -204,13 +207,13 @@ class _PlotPolygonEditorState extends State<PlotPolygonEditor> {
                                             .withValues(alpha: 0.3),
                                       ),
                                       const SizedBox(height: 8),
-                                      Text(
+                                      AppText(
                                         'Draw your land boundary here',
-                                        style:
-                                            theme.textTheme.bodySmall?.copyWith(
-                                          color: theme.colorScheme.onSurface
-                                              .withValues(alpha: 0.45),
-                                        ),
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: theme.colorScheme.onSurface
+                                                  .withValues(alpha: 0.45),
+                                            ),
                                       ),
                                     ],
                                   ),
@@ -302,9 +305,9 @@ class _CanvasGeometry {
   }
 
   Offset toCanvas(PlotPoint point) => Offset(
-        origin.dx + point.x * scale,
-        origin.dy + (AppConfig.maxPlotExtentMeters - point.y) * scale,
-      );
+    origin.dx + point.x * scale,
+    origin.dy + (AppConfig.maxPlotExtentMeters - point.y) * scale,
+  );
 }
 
 class _PolygonDraftPainter extends CustomPainter {
@@ -336,7 +339,8 @@ class _PolygonDraftPainter extends CustomPainter {
       ..strokeWidth = 1.3;
 
     for (double metre = 0; metre <= extent; metre += step) {
-      final bool isMajor = (metre % majorStep).abs() < 0.001 ||
+      final bool isMajor =
+          (metre % majorStep).abs() < 0.001 ||
           (majorStep - metre % majorStep).abs() < 0.001;
       final Paint paint = isMajor ? majorPaint : gridPaint;
       canvas.drawLine(
@@ -418,14 +422,14 @@ class _DraftMetric extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
+        AppText(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
             color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
           ),
         ),
         const SizedBox(height: 2),
-        Text(
+        AppText(
           value,
           style: theme.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.w700,

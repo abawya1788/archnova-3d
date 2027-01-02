@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// KPI tile for the admin dashboard.
 class AdminStatTile extends StatelessWidget {
@@ -45,7 +46,7 @@ class AdminStatTile extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: AppText(
                   label,
                   style: theme.textTheme.labelMedium?.copyWith(color: muted),
                 ),
@@ -56,7 +57,7 @@ class AdminStatTile extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
+            child: AppText(
               value,
               style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w700,
@@ -68,15 +69,15 @@ class AdminStatTile extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  deltaPositive
-                      ? Icons.trending_up
-                      : Icons.trending_down,
+                  deltaPositive ? Icons.trending_up : Icons.trending_down,
                   size: 15,
-                  color: deltaPositive ? const Color(0xFF16C7A8) : theme.colorScheme.error,
+                  color: deltaPositive
+                      ? const Color(0xFF16C7A8)
+                      : theme.colorScheme.error,
                 ),
                 const SizedBox(width: 5),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     deltaLabel!,
                     style: theme.textTheme.labelSmall?.copyWith(color: muted),
                   ),

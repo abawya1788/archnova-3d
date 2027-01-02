@@ -73,29 +73,40 @@ class DxfImportService {
         : PlotBounds.of(corners);
 
     final PlotBounds drawing = _boundsOf(read);
-    final double dx = corners.isEmpty ? -drawing.minX : landBounds.minX - drawing.minX;
-    final double dy = corners.isEmpty ? -drawing.minY : landBounds.minY - drawing.minY;
+    final double dx = corners.isEmpty
+        ? -drawing.minX
+        : landBounds.minX - drawing.minX;
+    final double dy = corners.isEmpty
+        ? -drawing.minY
+        : landBounds.minY - drawing.minY;
 
     if (read.hasBoundary) {
       final PlotBounds filePlot = PlotBounds.of(read.boundary);
-      final bool matches = (filePlot.width - landBounds.width).abs() <= 0.05 &&
+      final bool matches =
+          (filePlot.width - landBounds.width).abs() <= 0.05 &&
           (filePlot.height - landBounds.height).abs() <= 0.05;
-      notes.add(matches
-          ? 'The drawing boundary matches this project’s land '
-              '(${_metres(landBounds.width)} × ${_metres(landBounds.height)} m).'
-          : 'The drawing boundary is ${_metres(filePlot.width)} × '
-              '${_metres(filePlot.height)} m, the land is '
-              '${_metres(landBounds.width)} × ${_metres(landBounds.height)} m. '
-              'The plan was aligned to the top-left corner.');
+      notes.add(
+        matches
+            ? 'The drawing boundary matches this project’s land '
+                  '(${_metres(landBounds.width)} × ${_metres(landBounds.height)} m).'
+            : 'The drawing boundary is ${_metres(filePlot.width)} × '
+                  '${_metres(filePlot.height)} m, the land is '
+                  '${_metres(landBounds.width)} × ${_metres(landBounds.height)} m. '
+                  'The plan was aligned to the top-left corner.',
+      );
     } else {
-      notes.add('The drawing has no SITE boundary; the plan was aligned to the '
-          'top-left corner of the land.');
+      notes.add(
+        'The drawing has no SITE boundary; the plan was aligned to the '
+        'top-left corner of the land.',
+      );
     }
 
     if (drawing.width > landBounds.width + 0.01 ||
         drawing.height > landBounds.height + 0.01) {
-      notes.add('The drawing is larger than the land, so some rooms land '
-          'outside the boundary.');
+      notes.add(
+        'The drawing is larger than the land, so some rooms land '
+        'outside the boundary.',
+      );
     }
 
     final FloorPlan plan = FloorPlan(
@@ -109,10 +120,14 @@ class DxfImportService {
       ],
     );
 
-    final List<RuleViolation> violations =
-        BuildingRules.validate(plan: plan, land: land);
-    violations.sort((RuleViolation a, RuleViolation b) =>
-        a.isError == b.isError ? 0 : (a.isError ? -1 : 1));
+    final List<RuleViolation> violations = BuildingRules.validate(
+      plan: plan,
+      land: land,
+    );
+    violations.sort(
+      (RuleViolation a, RuleViolation b) =>
+          a.isError == b.isError ? 0 : (a.isError ? -1 : 1),
+    );
 
     return DxfImportOutcome(
       plan: plan,
@@ -123,13 +138,18 @@ class DxfImportService {
       doorCount: plan.rooms.fold<int>(
         0,
         (int sum, Room room) =>
-            sum + room.openings.where((RoomOpening o) => o.kind == OpeningKind.door).length,
+            sum +
+            room.openings
+                .where((RoomOpening o) => o.kind == OpeningKind.door)
+                .length,
       ),
       windowCount: plan.rooms.fold<int>(
         0,
         (int sum, Room room) =>
             sum +
-            room.openings.where((RoomOpening o) => o.kind == OpeningKind.window).length,
+            room.openings
+                .where((RoomOpening o) => o.kind == OpeningKind.window)
+                .length,
       ),
     );
   }

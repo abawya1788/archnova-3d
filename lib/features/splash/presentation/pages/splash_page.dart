@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_background.dart';
 import '../../../../shared/widgets/app_logo.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Branded launch screen.
 ///
@@ -87,7 +88,7 @@ class _SplashPageState extends ConsumerState<SplashPage>
                     const SizedBox(height: 22),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 320),
-                      child: Text(
+                      child: AppText(
                         AppConfig.tagline,
                         textAlign: TextAlign.center,
                         style: textTheme.bodyLarge?.copyWith(

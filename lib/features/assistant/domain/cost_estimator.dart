@@ -14,49 +14,49 @@ enum MaterialTier {
   premium;
 
   String get label => switch (this) {
-        MaterialTier.economy => 'Economy',
-        MaterialTier.standard => 'Standard',
-        MaterialTier.premium => 'Premium',
-      };
+    MaterialTier.economy => 'Economy',
+    MaterialTier.standard => 'Standard',
+    MaterialTier.premium => 'Premium',
+  };
 
   String get description => switch (this) {
-        MaterialTier.economy =>
-          'Blockwork, basic finishes, standard aluminium windows.',
-        MaterialTier.standard =>
-          'Reinforced concrete frame, porcelain floors, double glazing.',
-        MaterialTier.premium =>
-          'Long spans, stone and hardwood, thermally broken glazing.',
-      };
+    MaterialTier.economy =>
+      'Blockwork, basic finishes, standard aluminium windows.',
+    MaterialTier.standard =>
+      'Reinforced concrete frame, porcelain floors, double glazing.',
+    MaterialTier.premium =>
+      'Long spans, stone and hardwood, thermally broken glazing.',
+  };
 
   double get structureRatePerSqm => switch (this) {
-        MaterialTier.economy => 180,
-        MaterialTier.standard => 260,
-        MaterialTier.premium => 380,
-      };
+    MaterialTier.economy => 180,
+    MaterialTier.standard => 260,
+    MaterialTier.premium => 380,
+  };
 
   double get finishesRatePerSqm => switch (this) {
-        MaterialTier.economy => 120,
-        MaterialTier.standard => 200,
-        MaterialTier.premium => 340,
-      };
+    MaterialTier.economy => 120,
+    MaterialTier.standard => 200,
+    MaterialTier.premium => 340,
+  };
 
   double get doorPrice => switch (this) {
-        MaterialTier.economy => 250,
-        MaterialTier.standard => 400,
-        MaterialTier.premium => 700,
-      };
+    MaterialTier.economy => 250,
+    MaterialTier.standard => 400,
+    MaterialTier.premium => 700,
+  };
 
   double get windowPrice => switch (this) {
-        MaterialTier.economy => 180,
-        MaterialTier.standard => 300,
-        MaterialTier.premium => 520,
-      };
+    MaterialTier.economy => 180,
+    MaterialTier.standard => 300,
+    MaterialTier.premium => 520,
+  };
 
   double get landscapingRatePerSqm => switch (this) {
-        MaterialTier.economy => 25,
-        MaterialTier.standard => 45,
-        MaterialTier.premium => 80,
-      };
+    MaterialTier.economy => 25,
+    MaterialTier.standard => 45,
+    MaterialTier.premium => 80,
+  };
 }
 
 /// One row of the estimate.
@@ -208,23 +208,26 @@ class CostEstimator {
         ),
     ];
 
-    final List<RoomCost> roomCosts = plan.rooms.map((Room room) {
-      final int openings = room.openings.length;
-      final int roomDoors =
-          room.openings.where((RoomOpening o) => o.kind == OpeningKind.door).length;
-      final int roomWindows = openings - roomDoors;
-      final double cost = room.area *
-              (tier.structureRatePerSqm + tier.finishesRatePerSqm) +
-          roomDoors * tier.doorPrice +
-          roomWindows * tier.windowPrice;
-      return RoomCost(
-        roomId: room.id,
-        name: room.name,
-        areaSqm: room.area,
-        openings: openings,
-        cost: cost,
-      );
-    }).toList(growable: false);
+    final List<RoomCost> roomCosts = plan.rooms
+        .map((Room room) {
+          final int openings = room.openings.length;
+          final int roomDoors = room.openings
+              .where((RoomOpening o) => o.kind == OpeningKind.door)
+              .length;
+          final int roomWindows = openings - roomDoors;
+          final double cost =
+              room.area * (tier.structureRatePerSqm + tier.finishesRatePerSqm) +
+              roomDoors * tier.doorPrice +
+              roomWindows * tier.windowPrice;
+          return RoomCost(
+            roomId: room.id,
+            name: room.name,
+            areaSqm: room.area,
+            openings: openings,
+            cost: cost,
+          );
+        })
+        .toList(growable: false);
 
     return CostEstimate(
       tier: tier,

@@ -5,17 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/geometry/plot_geometry.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/land_plot.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Draws a [LandPlot] to scale on a one-metre grid.
 ///
 /// Rectangles use their two dimensions; polygons use their stored corners, so
 /// an irregular boundary is shown exactly as it was drawn.
 class PlotShapePreview extends StatelessWidget {
-  const PlotShapePreview({
-    super.key,
-    required this.land,
-    this.height = 190,
-  });
+  const PlotShapePreview({super.key, required this.land, this.height = 190});
 
   final LandPlot land;
   final double height;
@@ -35,7 +32,7 @@ class PlotShapePreview extends StatelessWidget {
             color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
           ),
         ),
-        child: Text(
+        child: AppText(
           'No boundary yet',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
@@ -101,27 +98,31 @@ class _PlotShapePainter extends CustomPainter {
     final double originY = (size.height - drawnHeight) / 2;
 
     Offset toCanvas(double x, double y) => Offset(
-          originX + (x - bounds.minX) * scale,
-          originY + (bounds.maxY - y) * scale,
-        );
+      originX + (x - bounds.minX) * scale,
+      originY + (bounds.maxY - y) * scale,
+    );
 
     _paintGrid(canvas, bounds, toCanvas, size);
 
     final Path path = Path();
     if (land.isPolygon) {
       final List<PlotPoint> points = land.points;
-      path.moveTo(toCanvas(points.first.x, points.first.y).dx,
-          toCanvas(points.first.x, points.first.y).dy);
+      path.moveTo(
+        toCanvas(points.first.x, points.first.y).dx,
+        toCanvas(points.first.x, points.first.y).dy,
+      );
       for (final PlotPoint point in points.skip(1)) {
         final Offset offset = toCanvas(point.x, point.y);
         path.lineTo(offset.dx, offset.dy);
       }
       path.close();
     } else {
-      path.addRect(Rect.fromPoints(
-        toCanvas(bounds.minX, bounds.minY),
-        toCanvas(bounds.maxX, bounds.maxY),
-      ));
+      path.addRect(
+        Rect.fromPoints(
+          toCanvas(bounds.minX, bounds.minY),
+          toCanvas(bounds.maxX, bounds.maxY),
+        ),
+      );
     }
 
     canvas.drawPath(path, Paint()..color = fillColor);

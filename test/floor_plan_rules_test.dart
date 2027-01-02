@@ -8,7 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// Sprint 3 rule set: every check is a pure function over the floor plan and
 /// the saved land boundary, so these tests need no widgets or backend.
 void main() {
-  final LandPlot rectangle = LandPlot.rectangle(widthMeters: 20, lengthMeters: 30);
+  final LandPlot rectangle = LandPlot.rectangle(
+    widthMeters: 20,
+    lengthMeters: 30,
+  );
 
   /// A 5 × 4 m room at the given offset with one door on the north wall.
   Room room({
@@ -33,12 +36,12 @@ void main() {
   }
 
   RoomOpening door({double offset = 2, double width = 0.9}) => RoomOpening(
-        id: 'd1',
-        kind: OpeningKind.door,
-        side: WallSide.north,
-        offset: offset,
-        width: width,
-      );
+    id: 'd1',
+    kind: OpeningKind.door,
+    side: WallSide.north,
+    offset: offset,
+    width: width,
+  );
 
   List<String> codes(List<RuleViolation> violations) =>
       violations.map((RuleViolation v) => v.code).toList();
@@ -46,7 +49,11 @@ void main() {
   group('building rules', () {
     test('a room inside the boundary with a door has no violations', () {
       final List<RuleViolation> violations = BuildingRules.validate(
-        plan: FloorPlan(rooms: <Room>[room(openings: <RoomOpening>[door()])]),
+        plan: FloorPlan(
+          rooms: <Room>[
+            room(openings: <RoomOpening>[door()]),
+          ],
+        ),
         land: rectangle,
       );
 
@@ -117,7 +124,12 @@ void main() {
     test('doors wider than the structural maximum are rejected', () {
       final List<RuleViolation> violations = BuildingRules.validate(
         plan: FloorPlan(
-          rooms: <Room>[room(width: 6, openings: <RoomOpening>[door(width: 3.5, offset: 1)])],
+          rooms: <Room>[
+            room(
+              width: 6,
+              openings: <RoomOpening>[door(width: 3.5, offset: 1)],
+            ),
+          ],
         ),
         land: rectangle,
       );
@@ -128,7 +140,12 @@ void main() {
     test('an opening that runs past the wall end is rejected', () {
       final List<RuleViolation> violations = BuildingRules.validate(
         plan: FloorPlan(
-          rooms: <Room>[room(width: 3, openings: <RoomOpening>[door(offset: 2.5, width: 1.2)])],
+          rooms: <Room>[
+            room(
+              width: 3,
+              openings: <RoomOpening>[door(offset: 2.5, width: 1.2)],
+            ),
+          ],
         ),
         land: rectangle,
       );
@@ -157,7 +174,11 @@ void main() {
 
     test('a room hugging the boundary raises the setback warning', () {
       final List<RuleViolation> violations = BuildingRules.validate(
-        plan: FloorPlan(rooms: <Room>[room(x: 0.2, y: 0.2, openings: <RoomOpening>[door()])]),
+        plan: FloorPlan(
+          rooms: <Room>[
+            room(x: 0.2, y: 0.2, openings: <RoomOpening>[door()]),
+          ],
+        ),
         land: rectangle,
       );
 
@@ -169,7 +190,15 @@ void main() {
       final List<RuleViolation> violations = BuildingRules.validate(
         plan: FloorPlan(
           rooms: <Room>[
-            room(id: 'a', name: 'Living 1', x: 0, y: 0, width: 20, height: 19, openings: <RoomOpening>[door(offset: 8)]),
+            room(
+              id: 'a',
+              name: 'Living 1',
+              x: 0,
+              y: 0,
+              width: 20,
+              height: 19,
+              openings: <RoomOpening>[door(offset: 8)],
+            ),
           ],
         ),
         land: rectangle,
@@ -190,11 +219,31 @@ void main() {
       ]);
 
       final List<RuleViolation> inside = BuildingRules.validate(
-        plan: FloorPlan(rooms: <Room>[room(x: 2, y: 22, width: 5, height: 4, openings: <RoomOpening>[door()])]),
+        plan: FloorPlan(
+          rooms: <Room>[
+            room(
+              x: 2,
+              y: 22,
+              width: 5,
+              height: 4,
+              openings: <RoomOpening>[door()],
+            ),
+          ],
+        ),
         land: polygon,
       );
       final List<RuleViolation> inNotch = BuildingRules.validate(
-        plan: FloorPlan(rooms: <Room>[room(x: 14, y: 22, width: 4, height: 4, openings: <RoomOpening>[door()])]),
+        plan: FloorPlan(
+          rooms: <Room>[
+            room(
+              x: 14,
+              y: 22,
+              width: 4,
+              height: 4,
+              openings: <RoomOpening>[door()],
+            ),
+          ],
+        ),
         land: polygon,
       );
 
@@ -212,16 +261,23 @@ void main() {
 
   group('floor plan serialisation', () {
     test('round-trips rooms and openings through JSON', () {
-      final FloorPlan plan = FloorPlan(rooms: <Room>[
-        room(openings: <RoomOpening>[door(), RoomOpening(
-          id: 'w1',
-          kind: OpeningKind.window,
-          side: WallSide.east,
-          offset: 1,
-          width: 1.4,
-          sillHeight: 1,
-        )]),
-      ]);
+      final FloorPlan plan = FloorPlan(
+        rooms: <Room>[
+          room(
+            openings: <RoomOpening>[
+              door(),
+              RoomOpening(
+                id: 'w1',
+                kind: OpeningKind.window,
+                side: WallSide.east,
+                offset: 1,
+                width: 1.4,
+                sillHeight: 1,
+              ),
+            ],
+          ),
+        ],
+      );
 
       final FloorPlan decoded = FloorPlan.fromJson(plan.toJson());
 

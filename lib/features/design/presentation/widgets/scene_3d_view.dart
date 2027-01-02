@@ -8,6 +8,8 @@ import '../../domain/entities/floor_plan.dart';
 import '../controllers/floor_plan_controller.dart';
 import 'floor_plan_painter.dart';
 import 'scene_3d_painter.dart';
+import '../../../../shared/widgets/app_text.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Dollhouse preview of the saved plan: orbit by dragging, zoom with the wheel
 /// or the on-screen buttons.
@@ -113,21 +115,21 @@ class _Scene3DViewState extends State<Scene3DView> {
                 children: <Widget>[
                   _RoundButton(
                     icon: Icons.zoom_out,
-                    tooltip: 'Zoom out',
+                    tooltip: context.tr('Zoom out'),
                     onTap: () =>
                         setState(() => _zoom = (_zoom - 0.2).clamp(0.45, 2.6)),
                   ),
                   const SizedBox(width: 8),
                   _RoundButton(
                     icon: Icons.zoom_in,
-                    tooltip: 'Zoom in',
+                    tooltip: context.tr('Zoom in'),
                     onTap: () =>
                         setState(() => _zoom = (_zoom + 0.2).clamp(0.45, 2.6)),
                   ),
                   const SizedBox(width: 8),
                   _RoundButton(
                     icon: Icons.threesixty,
-                    tooltip: 'Reset view',
+                    tooltip: context.tr('Reset view'),
                     onTap: () => setState(() {
                       _yaw = _initialYaw;
                       _pitch = _initialPitch;
@@ -160,7 +162,7 @@ class _EmptyHint extends StatelessWidget {
           color: color.withValues(alpha: 0.4),
         ),
         const SizedBox(height: 10),
-        Text(
+        AppText(
           'Draw a room in 2D and it appears here in 3D.',
           style: TextStyle(color: color.withValues(alpha: 0.7)),
         ),
@@ -193,9 +195,9 @@ class _ViewChip extends StatelessWidget {
           children: <Widget>[
             Icon(icon, size: 15, color: theme.colorScheme.primary),
             const SizedBox(width: 7),
-            Text(label, style: theme.textTheme.labelMedium),
+            AppText(label, style: theme.textTheme.labelMedium),
             const SizedBox(width: 10),
-            Text(
+            AppText(
               'drag to orbit · scroll to zoom',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.55),

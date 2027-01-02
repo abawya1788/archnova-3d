@@ -131,9 +131,9 @@ class PlanDxfReader {
     final List<String> notes = <String>[...drawing.notes];
 
     List<PlotPoint> toPlot(List<PlotPoint> points) => <PlotPoint>[
-          for (final PlotPoint point in points)
-            PlotPoint(x: point.x * unit, y: -point.y * unit),
-        ];
+      for (final PlotPoint point in points)
+        PlotPoint(x: point.x * unit, y: -point.y * unit),
+    ];
 
     final List<_ClosedShape> siteShapes = <_ClosedShape>[];
     final List<_ClosedShape> roomShapes = <_ClosedShape>[];
@@ -162,20 +162,25 @@ class PlanDxfReader {
         case 'MTEXT':
           final PlotPoint? at = entity.insertion;
           if (at == null || entity.value.isEmpty) break;
-          labels.add(_Label(
-            at: PlotPoint(x: at.x * unit, y: -at.y * unit),
-            text: entity.value,
-          ));
+          labels.add(
+            _Label(
+              at: PlotPoint(x: at.x * unit, y: -at.y * unit),
+              text: entity.value,
+            ),
+          );
       }
     }
 
     // The biggest closed shape on SITE is the plot; the rest are outdoor areas.
-    siteShapes.sort((_ClosedShape a, _ClosedShape b) => b.area.compareTo(a.area));
+    siteShapes.sort(
+      (_ClosedShape a, _ClosedShape b) => b.area.compareTo(a.area),
+    );
     final List<PlotPoint> boundary = siteShapes.isEmpty
         ? const <PlotPoint>[]
         : siteShapes.first.points;
-    final List<_ClosedShape> zoneShapes =
-        siteShapes.length > 1 ? siteShapes.sublist(1) : const <_ClosedShape>[];
+    final List<_ClosedShape> zoneShapes = siteShapes.length > 1
+        ? siteShapes.sublist(1)
+        : const <_ClosedShape>[];
 
     final List<Room> rooms = <Room>[];
     for (final _ClosedShape shape in roomShapes) {
@@ -187,15 +192,17 @@ class PlanDxfReader {
       final _Label? label = _labelInside(labels, rect);
       final String rawName = label?.text ?? '';
       final (String name, RoomKind kind) = _nameAndKind(rawName, rooms.length);
-      rooms.add(Room(
-        id: 'rm_dxf_${rooms.length + 1}',
-        name: name,
-        kind: kind,
-        x: rect.left,
-        y: rect.top,
-        width: rect.width,
-        height: rect.height,
-      ));
+      rooms.add(
+        Room(
+          id: 'rm_dxf_${rooms.length + 1}',
+          name: name,
+          kind: kind,
+          x: rect.left,
+          y: rect.top,
+          width: rect.width,
+          height: rect.height,
+        ),
+      );
     }
 
     final List<SiteZone> zones = <SiteZone>[];
@@ -204,17 +211,21 @@ class PlanDxfReader {
       final _Label? label = _labelInside(labels, rect);
       final SiteZoneKind kind = _zoneKind(label?.text);
       if (rect.width < kind.minimumSizeM || rect.height < kind.minimumSizeM) {
-        notes.add('Skipped a ${kind.label} area smaller than its minimum size.');
+        notes.add(
+          'Skipped a ${kind.label} area smaller than its minimum size.',
+        );
         continue;
       }
-      zones.add(SiteZone(
-        id: 'zn_dxf_${zones.length + 1}',
-        kind: kind,
-        x: rect.left,
-        y: rect.top,
-        width: rect.width,
-        height: rect.height,
-      ));
+      zones.add(
+        SiteZone(
+          id: 'zn_dxf_${zones.length + 1}',
+          kind: kind,
+          x: rect.left,
+          y: rect.top,
+          width: rect.width,
+          height: rect.height,
+        ),
+      );
     }
 
     final List<Room> withOpenings = <Room>[];
@@ -261,7 +272,10 @@ class PlanDxfReader {
       final PlotPoint? centre = arc.centre;
       final double? radius = arc.radius;
       if (centre == null || radius == null || radius <= 0) continue;
-      final PlotPoint hinge = PlotPoint(x: centre.x * unit, y: -centre.y * unit);
+      final PlotPoint hinge = PlotPoint(
+        x: centre.x * unit,
+        y: -centre.y * unit,
+      );
       final _WallHit? hit = _hit(room, hinge, 0);
       if (hit == null) continue;
 
@@ -273,9 +287,11 @@ class PlanDxfReader {
         notes: notes,
       );
       if (opening == null) continue;
-      if (openings.any((RoomOpening other) =>
-          other.side == opening.side &&
-          (other.offset - opening.offset).abs() < 0.05)) {
+      if (openings.any(
+        (RoomOpening other) =>
+            other.side == opening.side &&
+            (other.offset - opening.offset).abs() < 0.05,
+      )) {
         continue;
       }
       openings.add(opening);
@@ -319,9 +335,11 @@ class PlanDxfReader {
         notes: notes,
       );
       if (opening == null) continue;
-      if (openings.any((RoomOpening other) =>
-          other.side == opening.side &&
-          (other.offset - opening.offset).abs() < 0.05)) {
+      if (openings.any(
+        (RoomOpening other) =>
+            other.side == opening.side &&
+            (other.offset - opening.offset).abs() < 0.05,
+      )) {
         continue;
       }
       openings.add(opening);
@@ -338,16 +356,20 @@ class PlanDxfReader {
   }) {
     final double wallLength = hit.side.togglesWidth ? room.width : room.height;
     if (width <= 0 || width > wallLength) {
-      notes.add('Dropped a ${kind.label.toLowerCase()} wider than the wall in '
-          '${room.name}.');
+      notes.add(
+        'Dropped a ${kind.label.toLowerCase()} wider than the wall in '
+        '${room.name}.',
+      );
       return null;
     }
     // Slide the opening back inside the wall instead of rejecting the room:
     // foreign files draw jamb lines slightly outside the wall face.
     final double offset = hit.offset.clamp(0, math.max(wallLength - width, 0));
     if ((offset - hit.offset).abs() > 0.01) {
-      notes.add('Moved a ${kind.label.toLowerCase()} in ${room.name} back '
-          'inside its wall.');
+      notes.add(
+        'Moved a ${kind.label.toLowerCase()} in ${room.name} back '
+        'inside its wall.',
+      );
     }
     return RoomOpening(
       id: 'op_dxf_${room.id}_${kind.name}_${(offset * 100).round()}',
@@ -364,8 +386,9 @@ class PlanDxfReader {
     _WallHit? best;
     void consider(WallSide side, double wallY, double from, double length) {
       final bool horizontal = side.togglesWidth;
-      final double perpendicular =
-          horizontal ? (point.y - wallY).abs() : (point.x - wallY).abs();
+      final double perpendicular = horizontal
+          ? (point.y - wallY).abs()
+          : (point.x - wallY).abs();
       final double along = horizontal ? point.x - from : point.y - from;
       if (perpendicular > slack) return;
       if (along < -slack || along > length + slack) return;
@@ -496,8 +519,9 @@ class PlanDxfReader {
       }
       if (pair.code == 9 && pair.value.trim() == r'$INSUNITS') {
         // 1 inch, 2 feet, 4 mm, 5 cm, 6 m; anything else is left as metres.
-        final int? insunits =
-            i + 1 < pairs.length ? int.tryParse(pairs[i + 1].value.trim()) : null;
+        final int? insunits = i + 1 < pairs.length
+            ? int.tryParse(pairs[i + 1].value.trim())
+            : null;
         unitToMetres = switch (insunits) {
           1 => 0.0254,
           2 => 0.3048,
@@ -544,7 +568,10 @@ class PlanDxfReader {
             final String vertexType = head.value.trim();
             if (vertexType == 'VERTEX') {
               final int vertexEnd = _nextEntityStart(pairs, cursor + 1);
-              final List<_DxfPair> vertexBody = pairs.sublist(cursor + 1, vertexEnd);
+              final List<_DxfPair> vertexBody = pairs.sublist(
+                cursor + 1,
+                vertexEnd,
+              );
               final double? x = _firstNumber(vertexBody, 10);
               final double? y = _firstNumber(vertexBody, 20);
               if (x != null && y != null) {
@@ -586,14 +613,16 @@ class PlanDxfReader {
     }
 
     final int ignored = entities
-        .where((DxfEntity e) => !const <String>{
-              'LINE',
-              'ARC',
-              'TEXT',
-              'MTEXT',
-              'POLYLINE',
-              'LWPOLYLINE',
-            }.contains(e.type))
+        .where(
+          (DxfEntity e) => !const <String>{
+            'LINE',
+            'ARC',
+            'TEXT',
+            'MTEXT',
+            'POLYLINE',
+            'LWPOLYLINE',
+          }.contains(e.type),
+        )
         .length;
     if (ignored > 0) {
       notes.add('Ignored $ignored entity type(s) the plan view does not use.');
@@ -680,7 +709,12 @@ class _ClosedShape {
       minY = math.min(minY, point.y);
       maxY = math.max(maxY, point.y);
     }
-    return PlotRect(left: minX, top: minY, width: maxX - minX, height: maxY - minY);
+    return PlotRect(
+      left: minX,
+      top: minY,
+      width: maxX - minX,
+      height: maxY - minY,
+    );
   }
 
   /// Shoelace area of the polygon, used to pick the plot outline.

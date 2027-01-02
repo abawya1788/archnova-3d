@@ -6,6 +6,7 @@ import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/gradient_button.dart';
 import '../../../../shared/widgets/status_pill.dart';
 import '../../domain/entities/subscription_plan.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// One pricing tier.
 class PlanCard extends StatelessWidget {
@@ -47,10 +48,7 @@ class PlanCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  plan.name,
-                  style: theme.textTheme.titleLarge,
-                ),
+                child: AppText(plan.name, style: theme.textTheme.titleLarge),
               ),
               if (isCurrent)
                 const StatusPill(
@@ -69,19 +67,21 @@ class PlanCard extends StatelessWidget {
           const SizedBox(height: 8),
           SizedBox(
             height: 42,
-            child: Text(
+            child: AppText(
               plan.tagline,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style:
-                  theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.5),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: muted,
+                height: 1.5,
+              ),
             ),
           ),
           const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
+              AppText(
                 plan.isFree ? 'Free' : Currency.format(price),
                 style: theme.textTheme.displaySmall?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -92,7 +92,7 @@ class PlanCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
+                  child: AppText(
                     cycle == BillingCycle.monthly ? '/ month' : '/ year',
                     style: theme.textTheme.bodySmall?.copyWith(color: muted),
                   ),
@@ -101,13 +101,13 @@ class PlanCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             plan.isFree
                 ? 'No card required'
                 : cycle == BillingCycle.monthly
-                    ? 'Billed monthly, cancel anytime'
-                    : '≈ ${Currency.format(plan.effectiveMonthlyPriceFor(cycle))} / month · '
-                        'save ${plan.yearlySavingPercent}%',
+                ? 'Billed monthly, cancel anytime'
+                : '≈ ${Currency.format(plan.effectiveMonthlyPriceFor(cycle))} / month · '
+                      'save ${plan.yearlySavingPercent}%',
             style: theme.textTheme.labelSmall?.copyWith(
               color: plan.isPopular ? AppColors.primary : muted,
             ),
@@ -129,7 +129,7 @@ class PlanCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     feature,
                     style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
                   ),
@@ -145,7 +145,7 @@ class PlanCard extends StatelessWidget {
               width: double.infinity,
               child: OutlinedButton(
                 onPressed: null,
-                child: const Text('Current plan'),
+                child: const AppText('Current plan'),
               ),
             )
           else
@@ -153,8 +153,8 @@ class PlanCard extends StatelessWidget {
               label: isBusy
                   ? 'Opening Stripe…'
                   : plan.isPopular
-                      ? 'Upgrade to ${plan.name}'
-                      : 'Choose ${plan.name}',
+                  ? 'Upgrade to ${plan.name}'
+                  : 'Choose ${plan.name}',
               height: 48,
               onPressed: isBusy ? null : () => onSelect(plan),
             ),

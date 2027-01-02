@@ -16,6 +16,8 @@ import '../../domain/failures/admin_failure.dart';
 import '../providers/admin_providers.dart';
 import '../widgets/admin_stat_tile.dart';
 import '../widgets/projects_activity_chart.dart';
+import '../../../../shared/widgets/app_text.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Read-only platform dashboard for accounts with the admin role.
 class AdminDashboardPage extends ConsumerWidget {
@@ -23,8 +25,9 @@ class AdminDashboardPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<AdminOverview> overviewAsync =
-        ref.watch(adminOverviewProvider);
+    final AsyncValue<AdminOverview> overviewAsync = ref.watch(
+      adminOverviewProvider,
+    );
     final bool usesMockData = ref.watch(adminUsesMockDataProvider);
     final ThemeData theme = Theme.of(context);
 
@@ -52,8 +55,9 @@ class AdminDashboardPage extends ConsumerWidget {
                                 Container(
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
-                                    color: AppColors.primary
-                                        .withValues(alpha: 0.12),
+                                    color: AppColors.primary.withValues(
+                                      alpha: 0.12,
+                                    ),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: const Icon(
@@ -64,9 +68,10 @@ class AdminDashboardPage extends ConsumerWidget {
                                 ),
                                 const SizedBox(width: 10),
                                 Flexible(
-                                  child: Text(
+                                  child: AppText(
                                     'Admin dashboard',
-                                    style: MediaQuery.sizeOf(context).width < 600
+                                    style:
+                                        MediaQuery.sizeOf(context).width < 600
                                         ? theme.textTheme.headlineSmall
                                         : theme.textTheme.headlineMedium,
                                   ),
@@ -74,13 +79,14 @@ class AdminDashboardPage extends ConsumerWidget {
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Text(
+                            AppText(
                               usesMockData
                                   ? 'Platform health across every workspace · sample data'
                                   : 'Platform health across every workspace · live',
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurface
-                                    .withValues(alpha: 0.62),
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.62,
+                                ),
                               ),
                             ),
                           ],
@@ -88,7 +94,7 @@ class AdminDashboardPage extends ConsumerWidget {
                       ),
                       const SizedBox(width: 12),
                       IconButton(
-                        tooltip: 'Refresh metrics',
+                        tooltip: context.tr('Refresh metrics'),
                         onPressed: () => ref.invalidate(adminOverviewProvider),
                         icon: const Icon(Icons.refresh),
                       ),
@@ -107,8 +113,9 @@ class AdminDashboardPage extends ConsumerWidget {
                             ? error.message
                             : 'The admin source returned an error.',
                         action: FilledButton.tonal(
-                          onPressed: () => ref.invalidate(adminOverviewProvider),
-                          child: const Text('Retry'),
+                          onPressed: () =>
+                              ref.invalidate(adminOverviewProvider),
+                          child: const AppText('Retry'),
                         ),
                       ),
                     ),
@@ -122,19 +129,23 @@ class AdminDashboardPage extends ConsumerWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.lock_outline,
-                            size: 18, color: AppColors.primary),
+                        const Icon(
+                          Icons.lock_outline,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             'This route is restricted to accounts with the '
                             'admin role. On mock data, sign in with an email '
                             'starting with "admin" (for example '
-                            'admin@archnova.com) to preview it. With Supabase, '
+                            'admin@archnova.dev) to preview it. With Supabase, '
                             'the role comes from public.users.',
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.7),
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: 0.7,
+                              ),
                               height: 1.5,
                             ),
                           ),
@@ -210,19 +221,17 @@ class _AdminContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     'New projects & sign-ups',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  AppText(
                     'Daily volume for the current week',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.6),
-                        ),
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.6),
+                    ),
                   ),
                   const SizedBox(height: 18),
                   ProjectsActivityChart(data: overview.weeklyActivity),
@@ -243,11 +252,7 @@ class _AdminContent extends StatelessWidget {
               );
             }
             return Column(
-              children: [
-                chart,
-                const SizedBox(height: 16),
-                breakdown,
-              ],
+              children: [chart, const SizedBox(height: 16), breakdown],
             );
           },
         ),
@@ -280,9 +285,9 @@ class _PlanBreakdown extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Plan mix', style: theme.textTheme.titleMedium),
+          AppText('Plan mix', style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             'Distribution of active accounts',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
@@ -294,9 +299,9 @@ class _PlanBreakdown extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(entry.key, style: theme.textTheme.bodyMedium),
+                  child: AppText(entry.key, style: theme.textTheme.bodyMedium),
                 ),
-                Text(
+                AppText(
                   '${Formatters.grouped(entry.value)} · '
                   '${total == 0 ? 0 : ((entry.value / total) * 100).round()}%',
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -319,7 +324,7 @@ class _PlanBreakdown extends StatelessWidget {
             ),
             const SizedBox(height: 16),
           ],
-          Text(
+          AppText(
             'Paid conversion ${overview.conversionRate.toStringAsFixed(1)}%',
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
@@ -337,14 +342,16 @@ class _RecentUsers extends StatelessWidget {
   final List<AdminUserSummary> users;
 
   Color _planColor(String plan) => switch (plan) {
-        'Studio' => AppColors.amber,
-        'Architect' => AppColors.accent,
-        _ => AppColors.primary,
-      };
+    'Studio' => AppColors.amber,
+    'Architect' => AppColors.accent,
+    _ => AppColors.primary,
+  };
 
   String _initials(String name) {
-    final List<String> parts =
-        name.split(' ').where((part) => part.isNotEmpty).toList();
+    final List<String> parts = name
+        .split(' ')
+        .where((part) => part.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return '?';
     if (parts.length == 1) return parts.first[0].toUpperCase();
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
@@ -378,7 +385,7 @@ class _RecentUsers extends StatelessWidget {
                   CircleAvatar(
                     radius: 18,
                     backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                    child: Text(
+                    child: AppText(
                       _initials(user.name),
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: AppColors.primary,
@@ -391,7 +398,7 @@ class _RecentUsers extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           user.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -400,29 +407,26 @@ class _RecentUsers extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
+                        AppText(
                           user.email,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.58),
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.58,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 10),
-                  StatusPill(
-                    label: user.plan,
-                    color: _planColor(user.plan),
-                  ),
+                  StatusPill(label: user.plan, color: _planColor(user.plan)),
                   const SizedBox(width: 12),
-                  Text(
+                  AppText(
                     Formatters.relativeTime(user.joinedAt),
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurface
-                          .withValues(alpha: 0.5),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                     ),
                   ),
                 ],
@@ -441,13 +445,14 @@ class _AdminSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color placeholder =
-        Theme.of(context).colorScheme.surfaceContainerHigh;
+    final Color placeholder = Theme.of(context)
+        .colorScheme
+        .surfaceContainerHigh;
 
     Widget block({double height = 120}) => AppCard(
-          padding: EdgeInsets.zero,
-          child: Container(height: height, color: placeholder),
-        );
+      padding: EdgeInsets.zero,
+      child: Container(height: height, color: placeholder),
+    );
 
     return Column(
       children: [

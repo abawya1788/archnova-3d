@@ -23,6 +23,8 @@ import '../widgets/floor_plan_painter.dart' show roomKindColor;
 import '../widgets/rules_panel.dart';
 import '../../domain/entities/site_zone.dart';
 import '../widgets/scene_3d_view.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Room designer: rooms, walls, doors, windows and outdoor areas drawn on top
 /// of the land boundary saved earlier, with a 2D plan and a 3D preview.
@@ -47,7 +49,7 @@ class FloorPlanPage extends ConsumerWidget {
               ? context.pop()
               : context.go(RoutePaths.projectDetail(projectId)),
         ),
-        title: Text(projectAsync.value?.name ?? 'Room designer'),
+        title: AppText(projectAsync.value?.name ?? 'Room designer'),
         actions: const <Widget>[SessionActions(), SizedBox(width: 20)],
       ),
       body: SafeArea(
@@ -79,7 +81,7 @@ class FloorPlanPage extends ConsumerWidget {
                 action: FilledButton.tonal(
                   onPressed: () =>
                       context.go(RoutePaths.projectDetail(project.id)),
-                  child: const Text('Back to project'),
+                  child: const AppText('Back to project'),
                 ),
               );
             }
@@ -160,12 +162,12 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('PDF ready — check your downloads')),
+        const SnackBar(content: AppText('PDF ready — check your downloads')),
       );
     } on Object catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not export the plan ($error)')),
+        SnackBar(content: AppText('Could not export the plan ($error)')),
       );
     }
   }
@@ -179,12 +181,12 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('DXF ready — check your downloads')),
+        const SnackBar(content: AppText('DXF ready — check your downloads')),
       );
     } on Object catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not export the DXF ($error)')),
+        SnackBar(content: AppText('Could not export the DXF ($error)')),
       );
     }
   }
@@ -203,7 +205,7 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
     if (!mounted || applied != true) return;
     messenger.showSnackBar(
       SnackBar(
-        content: Text(
+        content: AppText(
           'Imported ${_controller.plan.count} rooms · '
           '${Formatters.area(_controller.plan.builtArea)} built. '
           'Save the plan to keep it.',
@@ -223,7 +225,7 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               'Saved ${updated.rooms} rooms · '
               '${Formatters.area(updated.floorPlan.builtArea)} built',
             ),
@@ -233,7 +235,7 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
     } on ProjectFailure catch (failure) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(failure.message)));
+            .showSnackBar(SnackBar(content: AppText(failure.message)));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -350,7 +352,7 @@ class _FloorPlanWorkspaceState extends State<FloorPlanWorkspace> {
                   const SizedBox(height: 12),
                   panel,
                   const SizedBox(height: 8),
-                  Text(
+                  AppText(
                     'Wall thickness ${BuildingDefaults.wallThicknessM} m · '
                     'areas are gross internal measurements',
                     style: theme.textTheme.labelSmall?.copyWith(
@@ -395,10 +397,10 @@ class _PlanHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('Room designer', style: theme.textTheme.titleLarge),
+              AppText('Room designer', style: theme.textTheme.titleLarge),
               const SizedBox(height: 2),
-              Text(
-                '${project.land.shapeLabel} · '
+              AppText(
+                '${context.tr(project.land.shapeLabel)} · '
                 '${Formatters.area(project.land.areaSqm)} land · '
                 'drag to draw, tap to select',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -493,7 +495,7 @@ class _ReadOnlyToolbar extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
+            child: AppText(
               '${role.label} access — tap a room to inspect it. '
               'Drawing, importing and saving need editor rights.',
               key: const ValueKey<String>('read-only-toolbar'),
@@ -530,7 +532,7 @@ class _PlanToolbar extends StatelessWidget {
               for (final PlanTool tool in PlanTool.values)
                 ChoiceChip(
                   key: ValueKey<String>('tool-${tool.name}'),
-                  label: Text(switch (tool) {
+                  label: AppText(switch (tool) {
                     PlanTool.room => 'Draw room',
                     PlanTool.door => 'Door',
                     PlanTool.window => 'Window',
@@ -546,7 +548,7 @@ class _PlanToolbar extends StatelessWidget {
                   onSelected: (_) => controller.setTool(tool),
                 ),
               const SizedBox(width: 8),
-              Text(
+              AppText(
                 switch (controller.tool) {
                   PlanTool.room =>
                     'Drag a room to move it, a corner to resize it.',
@@ -570,7 +572,7 @@ class _PlanToolbar extends StatelessWidget {
                 for (final RoomKind kind in RoomKind.values)
                   ChoiceChip(
                     key: ValueKey<String>('kind-${kind.name}'),
-                    label: Text(kind.label),
+                    label: AppText(kind.label),
                     selected: controller.kind == kind,
                     avatar: CircleAvatar(
                       radius: 6,
@@ -589,7 +591,7 @@ class _PlanToolbar extends StatelessWidget {
                 for (final SiteZoneKind kind in SiteZoneKind.values)
                   ChoiceChip(
                     key: ValueKey<String>('zone-${kind.name}'),
-                    label: Text(kind.label),
+                    label: AppText(kind.label),
                     selected: controller.zoneKind == kind,
                     avatar: CircleAvatar(
                       radius: 6,
@@ -608,7 +610,7 @@ class _PlanToolbar extends StatelessWidget {
                 for (final WallSide side in WallSide.values)
                   ActionChip(
                     key: ValueKey<String>('wall-${side.name}'),
-                    label: Text(side.label),
+                    label: AppText(side.label),
                     avatar: Icon(switch (side) {
                       WallSide.north => Icons.arrow_upward,
                       WallSide.east => Icons.arrow_forward,
@@ -656,7 +658,7 @@ class _Centered extends StatelessWidget {
                 action ??
                 FilledButton.tonal(
                   onPressed: () => context.go(RoutePaths.projects),
-                  child: const Text('Back to projects'),
+                  child: const AppText('Back to projects'),
                 ),
           ),
         ),
@@ -741,7 +743,7 @@ class _ViewSwitchButton extends StatelessWidget {
                   : theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 6),
-            Text(
+            AppText(
               label,
               style: theme.textTheme.labelMedium?.copyWith(
                 color: selected

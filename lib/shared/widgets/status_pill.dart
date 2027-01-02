@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/widgets/app_text.dart';
+
 /// Small rounded badge used for project statuses and plan labels.
 class StatusPill extends StatelessWidget {
   const StatusPill({
@@ -29,13 +31,13 @@ class StatusPill extends StatelessWidget {
             Icon(icon, size: 12, color: color),
             const SizedBox(width: 5),
           ],
-          Text(
+          AppText(
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
-                ),
+              color: color,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.2,
+            ),
           ),
         ],
       ),

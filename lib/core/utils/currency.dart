@@ -14,8 +14,6 @@ class Currency {
       buffer.write(parts.first[i]);
     }
 
-    return parts.length > 1
-        ? '$symbol$buffer.${parts.last}'
-        : '$symbol$buffer';
+    return parts.length > 1 ? '$symbol$buffer.${parts.last}' : '$symbol$buffer';
   }
 }

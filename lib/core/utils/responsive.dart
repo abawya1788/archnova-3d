@@ -24,7 +24,8 @@ class Responsive {
       fromWidth(MediaQuery.sizeOf(context).width);
 
   /// Number of columns for responsive grids.
-  static int columns(BuildContext context, {
+  static int columns(
+    BuildContext context, {
     int mobile = 1,
     int tablet = 2,
     int desktop = 3,

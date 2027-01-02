@@ -32,12 +32,9 @@ class ProjectsController extends AsyncNotifier<List<Project>> {
     required String location,
     required LandPlot land,
   }) async {
-    final Project project =
-        await ref.read(projectRepositoryProvider).createProject(
-              name: name,
-              location: location,
-              land: land,
-            );
+    final Project project = await ref
+        .read(projectRepositoryProvider)
+        .createProject(name: name, location: location, land: land);
 
     state = AsyncData(<Project>[project, ...state.value ?? const <Project>[]]);
     return project;
@@ -47,8 +44,9 @@ class ProjectsController extends AsyncNotifier<List<Project>> {
   /// detail page and dashboard stay in sync right after a save.
   void replaceProject(Project project) {
     final List<Project> current = state.value ?? const <Project>[];
-    final int index =
-        current.indexWhere((Project item) => item.id == project.id);
+    final int index = current.indexWhere(
+      (Project item) => item.id == project.id,
+    );
     if (index < 0) {
       state = AsyncData(<Project>[project, ...current]);
       return;
@@ -68,22 +66,23 @@ class ProjectsController extends AsyncNotifier<List<Project>> {
 
 final projectsControllerProvider =
     AsyncNotifierProvider<ProjectsController, List<Project>>(
-  ProjectsController.new,
-);
+      ProjectsController.new,
+    );
 
 /// Single project for the detail route, read from the cached list.
-final projectByIdProvider =
-    Provider.autoDispose.family<AsyncValue<Project?>, String>((ref, id) {
-  final AsyncValue<List<Project>> projects =
-      ref.watch(projectsControllerProvider);
+final projectByIdProvider = Provider.autoDispose
+    .family<AsyncValue<Project?>, String>((ref, id) {
+      final AsyncValue<List<Project>> projects = ref.watch(
+        projectsControllerProvider,
+      );
 
-  return projects.whenData((List<Project> list) {
-    for (final Project project in list) {
-      if (project.id == id) return project;
-    }
-    return null;
-  });
-});
+      return projects.whenData((List<Project> list) {
+        for (final Project project in list) {
+          if (project.id == id) return project;
+        }
+        return null;
+      });
+    });
 
 /// Aggregated numbers shown on the dashboard.
 final projectStatsProvider = Provider<ProjectStats>((ref) {
@@ -92,13 +91,17 @@ final projectStatsProvider = Provider<ProjectStats>((ref) {
 
   return ProjectStats(
     totalProjects: projects.length,
-    activeProjects:
-        projects.where((p) => p.status != ProjectStatus.completed).length,
+    activeProjects: projects
+        .where((p) => p.status != ProjectStatus.completed)
+        .length,
     totalAreaSquareMeters: projects.fold(
       0,
       (double sum, Project project) => sum + project.areaSquareMeters,
     ),
-    totalRooms: projects.fold(0, (int sum, Project project) => sum + project.rooms),
+    totalRooms: projects.fold(
+      0,
+      (int sum, Project project) => sum + project.rooms,
+    ),
     projectsWithPlan: projects.where((p) => p.floorPlan.isNotEmpty).length,
   );
 });

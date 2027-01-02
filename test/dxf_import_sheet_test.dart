@@ -41,9 +41,14 @@ void main() {
   ) async {
     useTallSurface(tester);
     FloorPlan? applied;
-    await tester.pumpWidget(harness(land: land, onApply: (FloorPlan p) {
-      applied = p;
-    }));
+    await tester.pumpWidget(
+      harness(
+        land: land,
+        onApply: (FloorPlan p) {
+          applied = p;
+        },
+      ),
+    );
 
     await tester.tap(find.byKey(const ValueKey<String>('dxf-load-sample')));
     await tester.pumpAndSettle();
@@ -85,17 +90,26 @@ void main() {
   ) async {
     useTallSurface(tester);
     FloorPlan? applied;
-    await tester.pumpWidget(harness(land: land, onApply: (FloorPlan p) {
-      applied = p;
-    }));
+    await tester.pumpWidget(
+      harness(
+        land: land,
+        onApply: (FloorPlan p) {
+          applied = p;
+        },
+      ),
+    );
 
-    const String dxf = '0\r\nSECTION\r\n2\r\nENTITIES\r\n'
+    const String dxf =
+        '0\r\nSECTION\r\n2\r\nENTITIES\r\n'
         '0\r\nLWPOLYLINE\r\n8\r\nROOMS\r\n70\r\n1\r\n'
         '10\r\n2\r\n20\r\n2\r\n10\r\n10\r\n20\r\n2\r\n'
         '10\r\n10\r\n20\r\n8\r\n10\r\n2\r\n20\r\n8\r\n'
         '0\r\nENDSEC\r\n0\r\nEOF\r\n';
 
-    await tester.enterText(find.byKey(const ValueKey<String>('dxf-paste')), dxf);
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('dxf-paste')),
+      dxf,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Analyse'));
     await tester.pumpAndSettle();

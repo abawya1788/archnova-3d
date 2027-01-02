@@ -19,10 +19,10 @@ class Point3 {
       Point3(x - other.x, y - other.y, z - other.z);
 
   Point3 cross(Point3 other) => Point3(
-        y * other.z - z * other.y,
-        z * other.x - x * other.z,
-        x * other.y - y * other.x,
-      );
+    y * other.z - z * other.y,
+    z * other.x - x * other.z,
+    x * other.y - y * other.x,
+  );
 
   double get length => math.sqrt(x * x + y * y + z * z);
 
@@ -103,22 +103,24 @@ class BuildingScene {
 
     for (final Room room in plan.rooms) {
       // Floor slab, lifted a hair above the ground to avoid z-fighting.
-      faces.add(SceneFace(
-        points: <Point3>[
-          Point3(room.x, room.y, 0.02),
-          Point3(room.right, room.y, 0.02),
-          Point3(room.right, room.bottom, 0.02),
-          Point3(room.x, room.bottom, 0.02),
-        ],
-        kind: FaceKind.floor,
-        // Floors keep a hint of the room colour but stay light so the walls
-        // and openings remain the readable part of the preview.
-        color: Color.lerp(
-              colorOf?.call(room.kind) ?? const Color(0xFF9AA7B8),
-              const Color(0xFFF7F4EE),
-              0.72,
-            )!,
-      ));
+      faces.add(
+        SceneFace(
+          points: <Point3>[
+            Point3(room.x, room.y, 0.02),
+            Point3(room.right, room.y, 0.02),
+            Point3(room.right, room.bottom, 0.02),
+            Point3(room.x, room.bottom, 0.02),
+          ],
+          kind: FaceKind.floor,
+          // Floors keep a hint of the room colour but stay light so the walls
+          // and openings remain the readable part of the preview.
+          color: Color.lerp(
+            colorOf?.call(room.kind) ?? const Color(0xFF9AA7B8),
+            const Color(0xFFF7F4EE),
+            0.72,
+          )!,
+        ),
+      );
 
       for (final WallSide side in WallSide.values) {
         _addWall(
@@ -133,16 +135,18 @@ class BuildingScene {
 
     // Outdoor areas are flat patches, painted under the walls.
     for (final SiteZone zone in plan.zones) {
-      faces.add(SceneFace(
-        points: <Point3>[
-          Point3(zone.x, zone.y, 0.01),
-          Point3(zone.right, zone.y, 0.01),
-          Point3(zone.right, zone.bottom, 0.01),
-          Point3(zone.x, zone.bottom, 0.01),
-        ],
-        kind: FaceKind.site,
-        color: zone.kind.color,
-      ));
+      faces.add(
+        SceneFace(
+          points: <Point3>[
+            Point3(zone.x, zone.y, 0.01),
+            Point3(zone.right, zone.y, 0.01),
+            Point3(zone.right, zone.bottom, 0.01),
+            Point3(zone.x, zone.bottom, 0.01),
+          ],
+          kind: FaceKind.site,
+          color: zone.kind.color,
+        ),
+      );
     }
 
     final (double minX, double minY, double maxX, double maxY) = plan.bounds;
@@ -165,12 +169,12 @@ class BuildingScene {
 
   /// Ground plane covering the whole land boundary.
   static SceneFace groundFor(List<Point3> corners) => SceneFace(
-        points: <Point3>[
-          for (final Point3 corner in corners) Point3(corner.x, corner.y, 0),
-        ],
-        kind: FaceKind.ground,
-        color: const Color(0xFF9CB380),
-      );
+    points: <Point3>[
+      for (final Point3 corner in corners) Point3(corner.x, corner.y, 0),
+    ],
+    kind: FaceKind.ground,
+    color: const Color(0xFF9CB380),
+  );
 
   static void _addWall({
     required List<SceneFace> faces,
@@ -253,9 +257,14 @@ class BuildingScene {
         x1 = room.right + half;
     }
 
-    final String key = <double>[x0, y0, x1, y1, bottom, top]
-        .map((double value) => value.toStringAsFixed(3))
-        .join(':');
+    final String key = <double>[
+      x0,
+      y0,
+      x1,
+      y1,
+      bottom,
+      top,
+    ].map((double value) => value.toStringAsFixed(3)).join(':');
     if (!seen.add(key)) return;
 
     final Color wall = const Color(0xFFF2EFE9);
@@ -269,11 +278,41 @@ class BuildingScene {
     final Point3 dTop = Point3(x0, y1, top);
 
     faces
-      ..add(SceneFace(points: <Point3>[aTop, bTop, cTop, dTop], kind: FaceKind.wall, color: wall))
-      ..add(SceneFace(points: <Point3>[a, d, dTop, aTop], kind: FaceKind.wall, color: wall))
-      ..add(SceneFace(points: <Point3>[b, bTop, cTop, c], kind: FaceKind.wall, color: wall))
-      ..add(SceneFace(points: <Point3>[a, aTop, bTop, b], kind: FaceKind.wall, color: wall))
-      ..add(SceneFace(points: <Point3>[c, cTop, dTop, d], kind: FaceKind.wall, color: wall));
+      ..add(
+        SceneFace(
+          points: <Point3>[aTop, bTop, cTop, dTop],
+          kind: FaceKind.wall,
+          color: wall,
+        ),
+      )
+      ..add(
+        SceneFace(
+          points: <Point3>[a, d, dTop, aTop],
+          kind: FaceKind.wall,
+          color: wall,
+        ),
+      )
+      ..add(
+        SceneFace(
+          points: <Point3>[b, bTop, cTop, c],
+          kind: FaceKind.wall,
+          color: wall,
+        ),
+      )
+      ..add(
+        SceneFace(
+          points: <Point3>[a, aTop, bTop, b],
+          kind: FaceKind.wall,
+          color: wall,
+        ),
+      )
+      ..add(
+        SceneFace(
+          points: <Point3>[c, cTop, dTop, d],
+          kind: FaceKind.wall,
+          color: wall,
+        ),
+      );
   }
 
   static SceneFace _pane(

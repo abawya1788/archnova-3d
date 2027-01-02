@@ -25,11 +25,9 @@ class AuthController extends Notifier<AuthSession> {
 
     // Keep the app in sync with out-of-band session changes: token refresh,
     // sign-out from another tab, or revocation on the server.
-    final StreamSubscription<AppUser?> subscription =
-        repository.authStateChanges.listen(
-      _applyExternalChange,
-      onError: (Object error) {},
-    );
+    final StreamSubscription<AppUser?> subscription = repository
+        .authStateChanges
+        .listen(_applyExternalChange, onError: (Object error) {});
     ref.onDispose(subscription.cancel);
 
     return const AuthSession.unknown();
@@ -42,8 +40,9 @@ class AuthController extends Notifier<AuthSession> {
     try {
       final AppUser? user = await _repository.restoreSession();
       state = AuthSession(
-        status:
-            user == null ? AuthStatus.unauthenticated : AuthStatus.authenticated,
+        status: user == null
+            ? AuthStatus.unauthenticated
+            : AuthStatus.authenticated,
         user: user,
       );
     } on Exception {
@@ -88,7 +87,10 @@ class AuthController extends Notifier<AuthSession> {
       state = AuthSession(status: AuthStatus.authenticated, user: user);
       return true;
     } on AuthFailure catch (failure) {
-      state = state.copyWith(isSubmitting: false, errorMessage: failure.message);
+      state = state.copyWith(
+        isSubmitting: false,
+        errorMessage: failure.message,
+      );
       return false;
     } on Exception {
       state = state.copyWith(
@@ -102,8 +104,10 @@ class AuthController extends Notifier<AuthSession> {
   /// Convenience entry point for the demo buttons on the login screen.
   Future<bool> signInAsDemo({bool asAdmin = false}) {
     return signIn(
-      email: asAdmin ? 'admin@archnova.com' : 'demo@archnova.com',
-      password: 'archnova123',
+      email: asAdmin
+          ? MockAuthRepository.adminEmail
+          : MockAuthRepository.demoEmail,
+      password: MockAuthRepository.demoPassword,
     );
   }
 
@@ -129,7 +133,10 @@ class AuthController extends Notifier<AuthSession> {
       state = AuthSession(status: AuthStatus.authenticated, user: user);
       return true;
     } on AuthFailure catch (failure) {
-      state = state.copyWith(isSubmitting: false, errorMessage: failure.message);
+      state = state.copyWith(
+        isSubmitting: false,
+        errorMessage: failure.message,
+      );
       return false;
     } on Exception {
       state = state.copyWith(
@@ -156,9 +163,11 @@ class AuthController extends Notifier<AuthSession> {
   }
 }
 
-final authControllerProvider =
-    NotifierProvider<AuthController, AuthSession>(AuthController.new);
+final authControllerProvider = NotifierProvider<AuthController, AuthSession>(
+  AuthController.new,
+);
 
 /// Convenience selector for widgets that only need the current user.
-final currentUserProvider =
-    Provider((ref) => ref.watch(authControllerProvider).user);
+final currentUserProvider = Provider(
+  (ref) => ref.watch(authControllerProvider).user,
+);

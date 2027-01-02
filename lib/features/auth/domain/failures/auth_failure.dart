@@ -15,23 +15,23 @@ class AuthFailure implements Exception {
   /// Turns Supabase auth errors into copy a person can act on.
   static AuthFailure fromSupabase(AuthException error) {
     final String message = switch (error.code) {
-      'invalid_credentials' || 'invalid_grant' => 'Incorrect email or password.',
+      'invalid_credentials' ||
+      'invalid_grant' => 'Incorrect email or password.',
       'email_not_confirmed' =>
         'Confirm your email address first — check your inbox.',
-      'user_already_exists' ||
-      'email_exists' =>
+      'user_already_exists' || 'email_exists' =>
         'That email is already registered. Try signing in instead.',
       'weak_password' => 'Choose a stronger password (8+ characters).',
-      'over_email_send_rate_limit' ||
-      'over_request_rate_limit' =>
+      'over_email_send_rate_limit' || 'over_request_rate_limit' =>
         'Too many attempts. Please wait a minute and try again.',
       'signup_disabled' => 'Sign-ups are disabled for this project.',
       'email_provider_disabled' =>
         'Email sign-in is disabled for this project.',
       'validation_failed' => 'Enter a valid email address.',
-      _ => error.message.isNotEmpty
-          ? error.message
-          : 'Authentication failed. Please try again.',
+      _ =>
+        error.message.isNotEmpty
+            ? error.message
+            : 'Authentication failed. Please try again.',
     };
 
     return AuthFailure(message, code: error.code);

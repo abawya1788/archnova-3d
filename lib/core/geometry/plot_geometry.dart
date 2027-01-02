@@ -23,14 +23,14 @@ class PlotPoint {
       distanceTo(other) <= tolerance;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'x': double.parse(x.toStringAsFixed(2)),
-        'y': double.parse(y.toStringAsFixed(2)),
-      };
+    'x': double.parse(x.toStringAsFixed(2)),
+    'y': double.parse(y.toStringAsFixed(2)),
+  };
 
   factory PlotPoint.fromJson(Map<String, dynamic> json) => PlotPoint(
-        x: (json['x'] as num).toDouble(),
-        y: (json['y'] as num).toDouble(),
-      );
+    x: (json['x'] as num).toDouble(),
+    y: (json['y'] as num).toDouble(),
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -123,7 +123,8 @@ List<PlotPoint> normalizePolygon(
       cleaned.add(point);
     }
   }
-  while (cleaned.length > 2 && cleaned.first.isWithin(cleaned.last, tolerance)) {
+  while (cleaned.length > 2 &&
+      cleaned.first.isWithin(cleaned.last, tolerance)) {
     cleaned.removeLast();
   }
   return cleaned;

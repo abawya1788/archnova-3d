@@ -9,11 +9,14 @@ import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_logo.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_button.dart';
+import '../../../../shared/widgets/language_button.dart';
 import '../../domain/entities/auth_session.dart';
+import '../../data/repositories/mock_auth_repository.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/auth_brand_panel.dart';
 import '../widgets/auth_mode_switch.dart';
 import '../widgets/google_sign_in_button.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Email/password sign in and sign up screen.
 ///
@@ -58,8 +61,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final AuthController controller =
-        ref.read(authControllerProvider.notifier);
+    final AuthController controller = ref.read(authControllerProvider.notifier);
 
     if (_isSignUp) {
       await controller.signUp(
@@ -100,7 +102,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   void _showSnack(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(SnackBar(content: AppText(message)));
   }
 
   @override
@@ -111,7 +113,17 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: isWide ? _buildWideLayout(session) : _buildCompactLayout(session),
+          child: Stack(
+            children: <Widget>[
+              Positioned.fill(
+                child: isWide
+                    ? _buildWideLayout(session)
+                    : _buildCompactLayout(session),
+              ),
+              // Language switch stays reachable before signing in.
+              const Positioned(top: 12, right: 16, child: LanguageButton()),
+            ],
+          ),
         ),
       ),
     );
@@ -159,14 +171,12 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               const SizedBox(height: 28),
               _buildForm(session, compact: true),
               const SizedBox(height: 20),
-              Text(
-                '${AppConfig.appName} · Sprint 9',
+              AppText(
+                '${AppConfig.appName} · Sprint 10',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.45),
-                    ),
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.45),
+                ),
               ),
             ],
           ),
@@ -177,8 +187,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
   Widget _buildForm(AuthSession session, {required bool compact}) {
     final ThemeData theme = Theme.of(context);
-    final Color muted =
-        theme.colorScheme.onSurface.withValues(alpha: 0.62);
+    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
 
     return AppCard(
       padding: EdgeInsets.all(compact ? 22 : 32),
@@ -192,12 +201,12 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               const AppLogo(markSize: 44),
               const SizedBox(height: 28),
             ],
-            Text(
+            AppText(
               _isSignUp ? 'Create your account' : 'Welcome back',
               style: theme.textTheme.headlineSmall,
             ),
             const SizedBox(height: 8),
-            Text(
+            AppText(
               _isSignUp
                   ? 'Start planning your land in a couple of minutes.'
                   : 'Sign in to continue designing your projects.',
@@ -261,7 +270,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                           ),
                         ),
                         Flexible(
-                          child: Text(
+                          child: AppText(
                             'Remember me',
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall?.copyWith(
@@ -277,7 +286,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   onPressed: () => _showSnack(
                     'Password reset emails are sent by Supabase. Ask an admin if you are locked out.',
                   ),
-                  child: const Text('Forgot password?'),
+                  child: const AppText('Forgot password?'),
                 ),
               ],
             ),
@@ -299,7 +308,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                 const Expanded(child: Divider()),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
+                  child: AppText(
                     'or continue with',
                     style: theme.textTheme.labelSmall?.copyWith(color: muted),
                   ),
@@ -318,7 +327,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 alignment: WrapAlignment.center,
                 children: [
-                  Text(
+                  AppText(
                     _isSignUp
                         ? 'Already have an account?'
                         : 'New to ArchNova 3D?',
@@ -326,7 +335,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   ),
                   TextButton(
                     onPressed: () => _setMode(!_isSignUp),
-                    child: Text(_isSignUp ? 'Sign in' : 'Create one'),
+                    child: AppText(_isSignUp ? 'Sign in' : 'Create one'),
                   ),
                 ],
               ),
@@ -337,13 +346,13 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                 onDemo: session.isSubmitting
                     ? null
                     : () => ref
-                        .read(authControllerProvider.notifier)
-                        .signInAsDemo(),
+                          .read(authControllerProvider.notifier)
+                          .signInAsDemo(),
                 onAdminDemo: session.isSubmitting
                     ? null
                     : () => ref
-                        .read(authControllerProvider.notifier)
-                        .signInAsDemo(asAdmin: true),
+                          .read(authControllerProvider.notifier)
+                          .signInAsDemo(asAdmin: true),
               )
             else
               const _LiveBackendCard(),
@@ -375,12 +384,10 @@ class _ErrorBanner extends StatelessWidget {
           Icon(Icons.error_outline, size: 18, color: scheme.error),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
+            child: AppText(
               message,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.error,
-                    fontWeight: FontWeight.w500,
-                  ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.error, fontWeight: FontWeight.w500),
             ),
           ),
         ],
@@ -408,11 +415,14 @@ class _LiveBackendCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Icon(Icons.cloud_done_outlined,
-              size: 16, color: AppColors.accent),
+          const Icon(
+            Icons.cloud_done_outlined,
+            size: 16,
+            color: AppColors.accent,
+          ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: AppText(
               'Connected to Supabase. Sign up with your email — you may need '
               'to confirm the address before the first sign in.',
               style: theme.textTheme.bodySmall?.copyWith(
@@ -436,12 +446,11 @@ class _DemoAccountsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted =
-        theme.colorScheme.onSurface.withValues(alpha: 0.62);
+    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(14),
@@ -452,10 +461,13 @@ class _DemoAccountsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.info_outline,
-                  size: 16, color: AppColors.primary),
+              const Icon(
+                Icons.info_outline,
+                size: 16,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 8),
-              Text(
+              AppText(
                 'Demo access',
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w600,
@@ -464,29 +476,77 @@ class _DemoAccountsCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Any email works with a 6+ character password. Use an address '
-            'starting with "admin" to unlock the admin dashboard.',
-            style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.4),
+          const SizedBox(height: 6),
+          AppText(
+            'Any email works with a 6+ character password. The two accounts '
+            'below are ready to use.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: muted,
+              height: 1.4,
+            ),
           ),
-          Wrap(
-            spacing: 4,
-            children: [
-              TextButton.icon(
-                onPressed: onDemo,
-                icon: const Icon(Icons.bolt_outlined, size: 16),
-                label: const Text('Try demo'),
-              ),
-              TextButton.icon(
-                onPressed: onAdminDemo,
-                icon: const Icon(Icons.admin_panel_settings_outlined, size: 16),
-                label: const Text('Try admin'),
-              ),
-            ],
+          const SizedBox(height: 8),
+          _DemoAccountRow(
+            icon: Icons.bolt_outlined,
+            label: 'User demo',
+            email: MockAuthRepository.demoEmail,
+            onTap: onDemo,
+          ),
+          const SizedBox(height: 6),
+          _DemoAccountRow(
+            icon: Icons.admin_panel_settings_outlined,
+            label: 'Admin demo',
+            email: MockAuthRepository.adminEmail,
+            onTap: onAdminDemo,
           ),
         ],
       ),
+    );
+  }
+}
+
+/// One demo account: what it unlocks, its address, and a one-tap sign in.
+class _DemoAccountRow extends StatelessWidget {
+  const _DemoAccountRow({
+    required this.icon,
+    required this.label,
+    required this.email,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String email;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
+
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: AppColors.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppText(
+                label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              AppText(
+                '$email · ${MockAuthRepository.demoPassword}',
+                style: theme.textTheme.labelSmall?.copyWith(color: muted),
+              ),
+            ],
+          ),
+        ),
+        TextButton(onPressed: onTap, child: const AppText('Sign in')),
+      ],
     );
   }
 }

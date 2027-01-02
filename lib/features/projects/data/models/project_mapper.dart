@@ -33,8 +33,9 @@ Project projectFromRow(Map<String, dynamic> row) {
 
 /// Rebuilds a [LandPlot] from a `plots` row.
 LandPlot landFromRow(Map<String, dynamic> plot) {
-  final PlotShapeType shapeType =
-      PlotShapeType.fromDb(plot['shape_type'] as String?);
+  final PlotShapeType shapeType = PlotShapeType.fromDb(
+    plot['shape_type'] as String?,
+  );
 
   return LandPlot.fromStored(
     shapeType: shapeType,
@@ -95,7 +96,7 @@ DateTime? _date(Object? raw) =>
 /// Placeholder for legacy rows whose plot never got written. Such a project
 /// cannot open the room designer until a boundary is saved.
 LandPlot _missingLand() => LandPlot.fromStored(
-      shapeType: PlotShapeType.rectangle,
-      areaSqm: 0,
-      perimeterMeters: 0,
-    );
+  shapeType: PlotShapeType.rectangle,
+  areaSqm: 0,
+  perimeterMeters: 0,
+);

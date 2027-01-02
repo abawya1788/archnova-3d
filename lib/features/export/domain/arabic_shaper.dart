@@ -138,7 +138,7 @@ class ArabicShaper {
 
       final bool joinsPrevious =
           _previousLetter(runes, i) != null &&
-              _joinsForward(_previousLetter(runes, i)!);
+          _joinsForward(_previousLetter(runes, i)!);
 
       if (rune == _lam) {
         final int? next = _nextLetter(runes, i);

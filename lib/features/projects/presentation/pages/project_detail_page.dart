@@ -18,6 +18,8 @@ import '../../domain/entities/project.dart';
 import '../providers/project_providers.dart';
 import '../widgets/plot_shape_preview.dart';
 import '../widgets/project_card.dart' show ProjectStatusPresentation;
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Land summary for a single project, plus the gated entry point to the room
 /// designer. Rooms stay locked while the boundary is missing.
@@ -39,7 +41,7 @@ class ProjectDetailPage extends ConsumerWidget {
               ? context.pop()
               : context.go(RoutePaths.projects),
         ),
-        title: Text(projectAsync.value?.name ?? 'Project'),
+        title: AppText(projectAsync.value?.name ?? 'Project'),
         actions: const <Widget>[SessionActions(), SizedBox(width: 20)],
       ),
       body: SafeArea(
@@ -82,7 +84,9 @@ class _ProjectDetailBody extends StatelessWidget {
     if (!project.canDesignRooms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Save the land boundary first to unlock room design.'),
+          content: AppText(
+            'Save the land boundary first to unlock room design.',
+          ),
         ),
       );
       return;
@@ -108,7 +112,7 @@ class _ProjectDetailBody extends StatelessWidget {
               spacing: 12,
               runSpacing: 8,
               children: <Widget>[
-                Text(project.name, style: theme.textTheme.headlineMedium),
+                AppText(project.name, style: theme.textTheme.headlineMedium),
                 StatusPill(
                   label: project.status.label,
                   color: project.status.color,
@@ -117,7 +121,7 @@ class _ProjectDetailBody extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               '${project.location} · updated '
               '${Formatters.relativeTime(project.updatedAt)}',
               style: theme.textTheme.bodySmall?.copyWith(
@@ -133,7 +137,10 @@ class _ProjectDetailBody extends StatelessWidget {
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      Text('Land boundary', style: theme.textTheme.titleMedium),
+                      AppText(
+                        'Land boundary',
+                        style: theme.textTheme.titleMedium,
+                      ),
                       const SizedBox(width: 10),
                       StatusPill(
                         label: project.canDesignRooms ? 'Saved' : 'Missing',
@@ -177,9 +184,12 @@ class _ProjectDetailBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('Design pipeline', style: theme.textTheme.titleMedium),
+                  AppText(
+                    'Design pipeline',
+                    style: theme.textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 4),
-                  Text(
+                  AppText(
                     'Rooms can only be added once the boundary exists, so every '
                     'wall is checked against real land.',
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -191,8 +201,8 @@ class _ProjectDetailBody extends StatelessWidget {
                     index: '01',
                     title: 'Land boundary',
                     detail:
-                        '${project.land.shapeLabel} · '
-                        '${Formatters.area(project.land.areaSqm)}',
+                        '${context.tr(project.land.shapeLabel)} · '
+                        '${context.tr(Formatters.area(project.land.areaSqm))}',
                     state: _PipelineState.done,
                   ),
                   _PipelineRow(
@@ -223,7 +233,7 @@ class _ProjectDetailBody extends StatelessWidget {
                             ? Icons.meeting_room_outlined
                             : Icons.lock_outline,
                       ),
-                      label: Text(
+                      label: AppText(
                         !canEdit
                             ? 'Read-only access · ask the owner to edit'
                             : project.canDesignRooms
@@ -248,7 +258,7 @@ class _ProjectDetailBody extends StatelessWidget {
                           RoutePaths.projectAssistant(project.id),
                         ),
                         icon: const Icon(Icons.auto_awesome, size: 18),
-                        label: const Text('AI layout assistant'),
+                        label: const AppText('AI layout assistant'),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                         ),
@@ -257,7 +267,7 @@ class _ProjectDetailBody extends StatelessWidget {
                   ],
                   if (!project.canDesignRooms) ...<Widget>[
                     const SizedBox(height: 10),
-                    Text(
+                    AppText(
                       'This project has no stored boundary. Recreate it with '
                       'dimensions or a polygon to unlock room design.',
                       style: theme.textTheme.labelSmall?.copyWith(
@@ -271,7 +281,7 @@ class _ProjectDetailBody extends StatelessWidget {
             const SizedBox(height: 16),
             TeamCard(projectId: project.id, projectName: project.name),
             const SizedBox(height: 16),
-            Text(
+            AppText(
               '${project.floorPlan.isEmpty ? project.rooms : project.floorPlan.count} '
               'rooms planned · ${Formatters.area(project.floorPlan.builtArea)} '
               'built · data source: '
@@ -318,13 +328,13 @@ class _LandFacts extends StatelessWidget {
               children: <Widget>[
                 SizedBox(
                   width: 92,
-                  child: Text(
+                  child: AppText(
                     label,
                     style: theme.textTheme.labelSmall?.copyWith(color: muted),
                   ),
                 ),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     value,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
@@ -381,8 +391,8 @@ class _PipelineRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  '$index · $title',
+                AppText(
+                  '$index · ${context.tr(title)}',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: state == _PipelineState.locked
@@ -391,7 +401,7 @@ class _PipelineRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   detail,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
@@ -430,7 +440,7 @@ class _MessageView extends StatelessWidget {
             message: message,
             action: FilledButton.tonal(
               onPressed: () => context.go(RoutePaths.projects),
-              child: const Text('Back to projects'),
+              child: const AppText('Back to projects'),
             ),
           ),
         ),

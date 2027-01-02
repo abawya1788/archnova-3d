@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/geometry/plot_geometry.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../design/domain/entities/floor_plan.dart';
 import '../../../design/presentation/widgets/floor_plan_painter.dart';
 import '../../../design/presentation/widgets/plan_view.dart';
@@ -67,6 +68,7 @@ class ProposalPreview extends StatelessWidget {
             return CustomPaint(
               size: size,
               painter: FloorPlanPainter(
+                translate: context.tr,
                 corners: corners,
                 plan: plan,
                 view: view,

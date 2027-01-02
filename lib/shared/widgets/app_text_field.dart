@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/localization/app_localizations.dart';
+import '../../shared/widgets/app_text.dart';
+
 /// Labelled text field with an optional password visibility toggle.
 class AppTextField extends StatefulWidget {
   const AppTextField({
@@ -48,18 +51,25 @@ class AppTextField extends StatefulWidget {
 class _AppTextFieldState extends State<AppTextField> {
   late bool _obscured = widget.obscureText;
 
+  /// Validator messages are English; translate them on their way to the field.
+  String? _validated(String? value) {
+    final String? message = widget.validator?.call(value);
+    return message == null ? null : context.tr(message);
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color mutedColor =
-        theme.colorScheme.onSurface.withValues(alpha: 0.62);
+    final Color mutedColor = theme.colorScheme.onSurface.withValues(
+      alpha: 0.62,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(
+          child: AppText(
             widget.label,
             style: theme.textTheme.labelMedium?.copyWith(
               fontWeight: FontWeight.w600,
@@ -71,7 +81,7 @@ class _AppTextFieldState extends State<AppTextField> {
           controller: widget.controller,
           keyboardType: widget.keyboardType,
           obscureText: _obscured,
-          validator: widget.validator,
+          validator: _validated,
           textInputAction: widget.textInputAction,
           autofillHints: widget.autofillHints,
           onFieldSubmitted: widget.onFieldSubmitted,
@@ -82,13 +92,15 @@ class _AppTextFieldState extends State<AppTextField> {
           minLines: widget.minLines,
           style: theme.textTheme.bodyLarge,
           decoration: InputDecoration(
-            hintText: widget.hint,
+            hintText: widget.hint == null ? null : context.tr(widget.hint!),
             prefixIcon: widget.prefixIcon == null
                 ? null
                 : Icon(widget.prefixIcon, size: 20, color: mutedColor),
             suffixIcon: widget.obscureText
                 ? IconButton(
-                    tooltip: _obscured ? 'Show password' : 'Hide password',
+                    tooltip: context.tr(
+                      _obscured ? 'Show password' : 'Hide password',
+                    ),
                     icon: Icon(
                       _obscured
                           ? Icons.visibility_outlined

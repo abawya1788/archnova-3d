@@ -44,24 +44,33 @@ void main() {
   group('shape', () {
     test('reverses an Arabic paragraph into drawing order', () {
       // Visual order of "غرفة النوم".
-      expect(hex(ArabicShaper.shape('غرفة النوم')),
-          'fee1 feee fee8 fedf fe8d 0020 fe94 fed3 feae fecf');
+      expect(
+        hex(ArabicShaper.shape('غرفة النوم')),
+        'fee1 feee fee8 fedf fe8d 0020 fe94 fed3 feae fecf',
+      );
     });
 
     test('keeps a number in its own reading order', () {
       // مطبخ 12 -> "12" stays 1 then 2, Arabic reversed before it.
-      expect(hex(ArabicShaper.shape('مطبخ 12')),
-          '0031 0032 0020 fea6 fe92 fec4 fee3');
+      expect(
+        hex(ArabicShaper.shape('مطبخ 12')),
+        '0031 0032 0020 fea6 fe92 fec4 fee3',
+      );
     });
 
     test('keeps a Latin word in a Latin-led label', () {
-      expect(hex(ArabicShaper.shape('Villa فيلا')),
-          '0056 0069 006c 006c 0061 0020 fefc fef4 fed3');
+      expect(
+        hex(ArabicShaper.shape('Villa فيلا')),
+        '0056 0069 006c 006c 0061 0020 fefc fef4 fed3',
+      );
     });
 
     test('mirrors brackets in a right-to-left run', () {
       // Reference order: "(" then the reversed word then ")".
-      expect(hex(ArabicShaper.shape('(غرفة)')), '0028 fe94 fed3 feae fecf 0029');
+      expect(
+        hex(ArabicShaper.shape('(غرفة)')),
+        '0028 fe94 fed3 feae fecf 0029',
+      );
     });
 
     test('returns Latin text unchanged', () {
@@ -78,21 +87,35 @@ void main() {
   group('typography', () {
     test('loads the bundled Arabic font', () async {
       final PlanTypography fonts = await PlanTypography.load();
-      expect(fonts.canDrawArabic, isTrue,
-          reason: 'assets/fonts/${PlanTypography.arabicFontAsset.split('/').last} '
-              'must be declared in pubspec.yaml');
+      expect(
+        fonts.canDrawArabic,
+        isTrue,
+        reason:
+            'assets/fonts/${PlanTypography.arabicFontAsset.split('/').last} '
+            'must be declared in pubspec.yaml',
+      );
     });
 
     test('shapes Arabic names and leaves Latin alone', () async {
       final PlanTypography fonts = await PlanTypography.load();
 
-      final ({String text, bool arabic}) arabic = fonts.resolve('غرفة النوم', 'Room');
+      final ({String text, bool arabic}) arabic = fonts.resolve(
+        'غرفة النوم',
+        'Room',
+      );
       expect(arabic.arabic, isTrue);
       expect(arabic.text, isNot('غرفة النوم'));
-      expect(arabic.text.runes.every((int r) => r >= 0xFE70 && r <= 0xFEFF || r == 0x20),
-          isTrue);
+      expect(
+        arabic.text.runes.every(
+          (int r) => r >= 0xFE70 && r <= 0xFEFF || r == 0x20,
+        ),
+        isTrue,
+      );
 
-      final ({String text, bool arabic}) latin = fonts.resolve('Kitchen', 'Room');
+      final ({String text, bool arabic}) latin = fonts.resolve(
+        'Kitchen',
+        'Room',
+      );
       expect(latin.arabic, isFalse);
       expect(latin.text, 'Kitchen');
 
@@ -100,8 +123,8 @@ void main() {
     });
 
     test('falls back to the core font when no Arabic font is available', () {
-      final ({String text, bool arabic}) resolved =
-          PlanTypography.latinOnly.resolve('غرفة', 'Room');
+      final ({String text, bool arabic}) resolved = PlanTypography.latinOnly
+          .resolve('غرفة', 'Room');
       expect(resolved.arabic, isFalse);
       expect(resolved.text, 'Room');
     });
@@ -118,19 +141,33 @@ void main() {
       // rendering; the strongest cheap proxy here is that the shaper never
       // emits a code point outside the Presentation Forms-B block.
       const List<String> samples = <String>[
-        'غرفة النوم', 'مطبخ', 'حمام', 'مدخل', 'حديقة', 'ممر', 'مكتب', 'جراج',
-        'سلام عليكم', 'لا إله إلا الله', 'بلا',
+        'غرفة النوم',
+        'مطبخ',
+        'حمام',
+        'مدخل',
+        'حديقة',
+        'ممر',
+        'مكتب',
+        'جراج',
+        'سلام عليكم',
+        'لا إله إلا الله',
+        'بلا',
       ];
       for (final String sample in samples) {
         final String shaped = ArabicShaper.shape(sample);
         for (final int rune in shaped.runes) {
-          final bool allowed = rune == 0x20 ||
+          final bool allowed =
+              rune == 0x20 ||
               (rune >= 0xFE70 && rune <= 0xFEFF) ||
               (rune >= 0x0600 && rune <= 0x06FF) ||
               (rune >= 0x0030 && rune <= 0x007A);
-          expect(allowed, isTrue,
-              reason: 'unexpected code point ${rune.toRadixString(16)} '
-                  'in ${sample.runes.map((int r) => r.toRadixString(16)).join(',')}');
+          expect(
+            allowed,
+            isTrue,
+            reason:
+                'unexpected code point ${rune.toRadixString(16)} '
+                'in ${sample.runes.map((int r) => r.toRadixString(16)).join(',')}',
+          );
         }
       }
     });

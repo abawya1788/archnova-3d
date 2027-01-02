@@ -5,9 +5,9 @@ enum BillingCycle { monthly, yearly }
 
 extension BillingCycleLabel on BillingCycle {
   String get label => switch (this) {
-        BillingCycle.monthly => 'Monthly',
-        BillingCycle.yearly => 'Yearly',
-      };
+    BillingCycle.monthly => 'Monthly',
+    BillingCycle.yearly => 'Yearly',
+  };
 }
 
 /// A purchasable ArchNova 3D plan.
@@ -44,10 +44,10 @@ class SubscriptionPlan {
   /// Key used by `public.subscriptions.plan` and by the Stripe price lookup in
   /// the checkout Edge Function. The marketing names stay in [name].
   String get databaseId => switch (id) {
-        'free' => 'explorer',
-        'pro' => 'architect',
-        _ => id,
-      };
+    'free' => 'explorer',
+    'pro' => 'architect',
+    _ => id,
+  };
 
   double priceFor(BillingCycle cycle) =>
       cycle == BillingCycle.monthly ? monthlyPrice : yearlyPrice;

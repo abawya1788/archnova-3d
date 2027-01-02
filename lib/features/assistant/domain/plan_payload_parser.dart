@@ -109,8 +109,10 @@ class PlanPayloadParser {
       width: width,
       height: height,
       openings: _openings(json['openings'], index),
-      wallThicknessM: _number(json['wall_thickness'],
-          fallback: BuildingDefaults.wallThicknessM),
+      wallThicknessM: _number(
+        json['wall_thickness'],
+        fallback: BuildingDefaults.wallThicknessM,
+      ),
     );
   }
 
@@ -136,14 +138,16 @@ class PlanPayloadParser {
       if (element is! Map) continue;
       final double width = _number(element['width']);
       if (width <= 0) continue;
-      openings.add(RoomOpening(
-        id: 'ai_o${roomIndex}_$index',
-        kind: OpeningKind.fromDb(element['kind']),
-        side: WallSide.fromDb(element['side']),
-        offset: _number(element['offset']),
-        width: width,
-        sillHeight: _number(element['sill_height']),
-      ));
+      openings.add(
+        RoomOpening(
+          id: 'ai_o${roomIndex}_$index',
+          kind: OpeningKind.fromDb(element['kind']),
+          side: WallSide.fromDb(element['side']),
+          offset: _number(element['offset']),
+          width: width,
+          sillHeight: _number(element['sill_height']),
+        ),
+      );
       index++;
     }
     return openings;

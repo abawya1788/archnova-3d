@@ -134,8 +134,9 @@ class LayoutGenerator {
 
     final List<_Request> requests = _expand(brief.requirements);
     final int corridorIndex = _corridorIndexFor(requests);
-    final int roomBudget =
-        corridorIndex >= 0 ? BuildingRules.maxRooms - 1 : BuildingRules.maxRooms;
+    final int roomBudget = corridorIndex >= 0
+        ? BuildingRules.maxRooms - 1
+        : BuildingRules.maxRooms;
     while (requests.length > roomBudget) {
       if (!_dropOne(requests, notes)) break;
     }
@@ -200,9 +201,11 @@ class LayoutGenerator {
     final _Box building = placement.footprint;
     final double footprintArea = building.w * building.h;
     if (placement.hasCorridor) {
-      notes.add('A ${corridorWidthM.toStringAsFixed(1)} m corridor runs between '
-          'the living side and the bedrooms, so every private room opens onto '
-          'circulation instead of another room.');
+      notes.add(
+        'A ${corridorWidthM.toStringAsFixed(1)} m corridor runs between '
+        'the living side and the bedrooms, so every private room opens onto '
+        'circulation instead of another room.',
+      );
     }
 
     final List<Room> rooms = <Room>[];
@@ -212,21 +215,25 @@ class LayoutGenerator {
       final _Box box = placement.rooms[i];
       final int index = (counters[request.kind] ?? 0) + 1;
       counters[request.kind] = index;
-      rooms.add(Room(
-        id: 'ai_r$i',
-        name: _roomName(request.kind, index),
-        kind: request.kind,
-        x: box.x,
-        y: box.y,
-        width: box.w,
-        height: box.h,
-      ));
+      rooms.add(
+        Room(
+          id: 'ai_r$i',
+          name: _roomName(request.kind, index),
+          kind: request.kind,
+          x: box.x,
+          y: box.y,
+          width: box.w,
+          height: box.h,
+        ),
+      );
     }
 
     final List<Room> withOpenings = rooms
-        .map((Room room) => room.copyWith(
-              openings: _openings(room: room, rooms: rooms, footprint: building),
-            ))
+        .map(
+          (Room room) => room.copyWith(
+            openings: _openings(room: room, rooms: rooms, footprint: building),
+          ),
+        )
         .toList(growable: false);
 
     final FloorPlan plan = FloorPlan(
@@ -256,8 +263,10 @@ class LayoutGenerator {
       final double total = _sumAreas(
         requests.map((_Request r) => r.area).toList(growable: false),
       );
-      final double scale =
-          math.min(1.0, maxFootprint / (total * _circulationFactor));
+      final double scale = math.min(
+        1.0,
+        maxFootprint / (total * _circulationFactor),
+      );
       areas = requests
           .map((_Request r) => math.max(r.area * scale, _minRoomArea))
           .toList(growable: false);
@@ -267,8 +276,10 @@ class LayoutGenerator {
     }
 
     if (areas.any((double area) => area <= _minRoomArea + 0.001)) {
-      notes.add('Some rooms are at the minimum legal size to keep the '
-          'footprint inside the plot.');
+      notes.add(
+        'Some rooms are at the minimum legal size to keep the '
+        'footprint inside the plot.',
+      );
     }
 
     return _Programme(
@@ -287,18 +298,22 @@ class LayoutGenerator {
     }
 
     if (candidate < 0) {
-      final int extraBedroom =
-          requests.lastIndexWhere((_Request r) => r.kind == RoomKind.bedroom);
-      final int bedroomCount =
-          requests.where((_Request r) => r.kind == RoomKind.bedroom).length;
+      final int extraBedroom = requests.lastIndexWhere(
+        (_Request r) => r.kind == RoomKind.bedroom,
+      );
+      final int bedroomCount = requests
+          .where((_Request r) => r.kind == RoomKind.bedroom)
+          .length;
       if (extraBedroom < 0 || bedroomCount <= 2) return false;
       notes.add('Removed one bedroom to keep the footprint inside the plot.');
       requests.removeAt(extraBedroom);
       return true;
     }
 
-    notes.add('The plot cannot carry ${_describe(requests[candidate])}, so it '
-        'was left out of this proposal.');
+    notes.add(
+      'The plot cannot carry ${_describe(requests[candidate])}, so it '
+      'was left out of this proposal.',
+    );
     requests.removeAt(candidate);
     return true;
   }
@@ -315,9 +330,11 @@ class LayoutGenerator {
     const double minSide = 4;
     _Box? best;
 
-    for (double y0 = bounds.y;
-        y0 + minSide <= bounds.bottom + _eps;
-        y0 += step) {
+    for (
+      double y0 = bounds.y;
+      y0 + minSide <= bounds.bottom + _eps;
+      y0 += step
+    ) {
       for (double y1 = y0 + minSide; y1 <= bounds.bottom + _eps; y1 += step) {
         double runStart = 0;
         bool inRun = false;
@@ -395,31 +412,34 @@ class LayoutGenerator {
     final List<_Request> requests = <_Request>[];
     for (final RoomRequirement requirement in requirements) {
       for (int i = 0; i < requirement.count; i++) {
-        final bool essential = requirement.essential &&
+        final bool essential =
+            requirement.essential &&
             switch (requirement.kind) {
               RoomKind.bathroom => i == 0,
               RoomKind.bedroom => i < 2,
               _ => true,
             };
-        requests.add(_Request(
-          kind: requirement.kind,
-          area: requirement.targetAreaSqm,
-          essential: essential,
-        ));
+        requests.add(
+          _Request(
+            kind: requirement.kind,
+            area: requirement.targetAreaSqm,
+            essential: essential,
+          ),
+        );
       }
     }
     return requests;
   }
 
   static String _roomName(RoomKind kind, int index) => switch (kind) {
-        RoomKind.living => index == 1 ? 'Living' : 'Living $index',
-        RoomKind.kitchen => index == 1 ? 'Kitchen' : 'Kitchen $index',
-        RoomKind.bedroom => 'Bedroom $index',
-        RoomKind.bathroom => 'Bathroom $index',
-        RoomKind.office => index == 1 ? 'Office' : 'Office $index',
-        RoomKind.garage => index == 1 ? 'Garage' : 'Garage $index',
-        RoomKind.corridor => 'Corridor',
-      };
+    RoomKind.living => index == 1 ? 'Living' : 'Living $index',
+    RoomKind.kitchen => index == 1 ? 'Kitchen' : 'Kitchen $index',
+    RoomKind.bedroom => 'Bedroom $index',
+    RoomKind.bathroom => 'Bathroom $index',
+    RoomKind.office => index == 1 ? 'Office' : 'Office $index',
+    RoomKind.garage => index == 1 ? 'Garage' : 'Garage $index',
+    RoomKind.corridor => 'Corridor',
+  };
 
   static String _describe(_Request request) => request.kind == RoomKind.garage
       ? 'a garage'
@@ -495,18 +515,26 @@ class LayoutGenerator {
         footprint.x + footprint.w / 2,
         footprint.y + footprint.h / 2,
       );
-      final RoomOpening? door =
-          _place(room, _doorSide(room, centre, exterior), OpeningKind.door, doorWidth);
+      final RoomOpening? door = _place(
+        room,
+        _doorSide(room, centre, exterior),
+        OpeningKind.door,
+        doorWidth,
+      );
       if (door != null) openings.add(door);
     }
 
-    final Set<WallSide> doorSides =
-        openings.map((RoomOpening o) => o.side).toSet();
-    final List<WallSide> windowSides = exterior
-        .where((WallSide side) => !doorSides.contains(side))
-        .toList(growable: false)
-      ..sort((WallSide a, WallSide b) =>
-          room.wallLength(b).compareTo(room.wallLength(a)));
+    final Set<WallSide> doorSides = openings
+        .map((RoomOpening o) => o.side)
+        .toSet();
+    final List<WallSide> windowSides =
+        exterior
+            .where((WallSide side) => !doorSides.contains(side))
+            .toList(growable: false)
+          ..sort(
+            (WallSide a, WallSide b) =>
+                room.wallLength(b).compareTo(room.wallLength(a)),
+          );
 
     if (windowSides.isNotEmpty && room.kind != RoomKind.corridor) {
       final WallSide side = windowSides.first;
@@ -532,8 +560,8 @@ class LayoutGenerator {
   /// else is a last resort so no room ends up without a door.
   static List<Room> _doorTargets(Room room, List<Room> rooms) {
     bool notSelf(Room other) => other.id != room.id;
-    final bool private = room.kind == RoomKind.bedroom ||
-        room.kind == RoomKind.bathroom;
+    final bool private =
+        room.kind == RoomKind.bedroom || room.kind == RoomKind.bathroom;
     final List<Room> corridor = rooms
         .where((Room r) => notSelf(r) && r.kind == RoomKind.corridor)
         .toList(growable: false);
@@ -541,10 +569,12 @@ class LayoutGenerator {
         .where((Room r) => notSelf(r) && r.kind == RoomKind.living)
         .toList(growable: false);
     final List<Room> rest = rooms
-        .where((Room r) =>
-            notSelf(r) &&
-            r.kind != RoomKind.living &&
-            r.kind != RoomKind.corridor)
+        .where(
+          (Room r) =>
+              notSelf(r) &&
+              r.kind != RoomKind.living &&
+              r.kind != RoomKind.corridor,
+        )
         .toList(growable: false);
 
     return private
@@ -606,14 +636,8 @@ class LayoutGenerator {
     double width, {
     double? from,
     double? to,
-  }) => _placeAt(
-    room,
-    side,
-    kind,
-    width,
-    from ?? 0,
-    to ?? room.wallLength(side),
-  );
+  }) =>
+      _placeAt(room, side, kind, width, from ?? 0, to ?? room.wallLength(side));
 
   static RoomOpening? _placeAt(
     Room room,
@@ -643,7 +667,10 @@ class LayoutGenerator {
 
     final double centred = start + (span - finalWidth) / 2;
     final double offset = _round(
-      centred.clamp(_wallMarginM, math.max(_wallMarginM, wall - finalWidth - _wallMarginM)),
+      centred.clamp(
+        _wallMarginM,
+        math.max(_wallMarginM, wall - finalWidth - _wallMarginM),
+      ),
     );
 
     return RoomOpening(
@@ -671,19 +698,22 @@ class LayoutGenerator {
     void add(String id, SiteZoneKind kind, _Box box) {
       if (box.w < kind.minimumSizeM || box.h < kind.minimumSizeM) return;
       if (!_boxInside(box, boundary)) return;
-      final bool onBuilding = box.x < footprint.right &&
+      final bool onBuilding =
+          box.x < footprint.right &&
           footprint.x < box.right &&
           box.y < footprint.bottom &&
           footprint.y < box.bottom;
       if (onBuilding) return;
-      zones.add(SiteZone(
-        id: id,
-        kind: kind,
-        x: box.x,
-        y: box.y,
-        width: box.w,
-        height: box.h,
-      ));
+      zones.add(
+        SiteZone(
+          id: id,
+          kind: kind,
+          x: box.x,
+          y: box.y,
+          width: box.w,
+          height: box.h,
+        ),
+      );
     }
 
     final double southStrip = envelope.bottom - footprint.bottom;
@@ -698,8 +728,9 @@ class LayoutGenerator {
       ),
     );
 
-    final bool hasGarage =
-        rooms.any((Room room) => room.kind == RoomKind.garage);
+    final bool hasGarage = rooms.any(
+      (Room room) => room.kind == RoomKind.garage,
+    );
     if (hasGarage) {
       final double westStrip = footprint.x - envelope.x;
       add(
@@ -812,8 +843,12 @@ class LayoutGenerator {
           width,
           height,
         );
-        final _Placement placement =
-            _layoutFor(box, requests, areas, corridorIndex);
+        final _Placement placement = _layoutFor(
+          box,
+          requests,
+          areas,
+          corridorIndex,
+        );
         // A banded request that came back unbanded means the footprint cannot
         // hold a corridor at this proportion, so try the next one.
         if (corridorIndex >= 0 && !placement.hasCorridor) continue;
@@ -870,8 +905,12 @@ class LayoutGenerator {
       );
     }
 
-    final _Box privateBlock =
-        _Box(footprint.x, footprint.y, footprint.w, privateH);
+    final _Box privateBlock = _Box(
+      footprint.x,
+      footprint.y,
+      footprint.w,
+      privateH,
+    );
     final _Box publicBlock = _Box(
       footprint.x,
       footprint.y + privateH,
@@ -897,7 +936,8 @@ class LayoutGenerator {
     double westArea = 0;
     double eastArea = 0;
     for (int i = 0; i < privateAreas.length; i++) {
-      final bool westLighter = west.length < east.length ||
+      final bool westLighter =
+          west.length < east.length ||
           (west.length == east.length && westArea <= eastArea);
       if (westLighter) {
         west.add(i);
@@ -935,8 +975,10 @@ class LayoutGenerator {
       east.map((int i) => privateAreas[i]).toList(growable: false),
     );
 
-    final List<_Box?> privateBoxes =
-        List<_Box?>.filled(privateAreas.length, null);
+    final List<_Box?> privateBoxes = List<_Box?>.filled(
+      privateAreas.length,
+      null,
+    );
     for (int k = 0; k < west.length; k++) {
       privateBoxes[west[k]] = westBoxes[k];
     }
@@ -953,22 +995,14 @@ class LayoutGenerator {
 
     final List<_Request> ordered = <_Request>[
       ...requests.sublist(0, corridorIndex),
-      const _Request(
-        kind: RoomKind.corridor,
-        area: 0,
-        essential: true,
-      ),
+      const _Request(kind: RoomKind.corridor, area: 0, essential: true),
       ...requests.sublist(corridorIndex),
     ];
 
     return _Placement(
       footprint: footprint,
       requests: ordered,
-      rooms: <_Box>[
-        ...publicBoxes,
-        corridorBox,
-        ...privateBoxes.cast<_Box>(),
-      ],
+      rooms: <_Box>[...publicBoxes, corridorBox, ...privateBoxes.cast<_Box>()],
       hasCorridor: true,
     );
   }
@@ -988,7 +1022,8 @@ class LayoutGenerator {
     int best = -1;
     double bestOverlap = 0;
     for (int i = 0; i < boxes.length; i++) {
-      final double overlap = math.min(boxes[i].right, corridor.right) -
+      final double overlap =
+          math.min(boxes[i].right, corridor.right) -
           math.max(boxes[i].x, corridor.x);
       if (overlap > bestOverlap) {
         bestOverlap = overlap;
@@ -1012,8 +1047,9 @@ class LayoutGenerator {
     }
 
     const double minDepth = _minRoomDepth;
-    final List<double> depths =
-        areas.map((double area) => area / column.w).toList();
+    final List<double> depths = areas
+        .map((double area) => area / column.w)
+        .toList();
 
     // Water-fill: lift the thin rooms to the minimum depth and take what they
     // need from the rooms that can spare it.
@@ -1045,8 +1081,10 @@ class LayoutGenerator {
       final bool last = i == areas.length - 1;
       double bottom = column.bottom;
       if (!last) {
-        final double lowest =
-            math.min(top + BuildingRules.minRoomSideM, column.bottom);
+        final double lowest = math.min(
+          top + BuildingRules.minRoomSideM,
+          column.bottom,
+        );
         bottom = _roundToGrid(top + depths[i]).clamp(lowest, column.bottom);
       }
       boxes.add(_Box(column.x, top, column.w, _round(bottom - top)));
@@ -1074,10 +1112,12 @@ class LayoutGenerator {
 
   static bool _roomsFit(List<_Box> rooms) {
     const double limit = BuildingRules.minRoomSideM - 0.001;
-    return rooms.every((_Box room) =>
-        room.w >= limit &&
-        room.h >= limit &&
-        room.w * room.h >= BuildingRules.minRoomAreaSqm - 0.001);
+    return rooms.every(
+      (_Box room) =>
+          room.w >= limit &&
+          room.h >= limit &&
+          room.w * room.h >= BuildingRules.minRoomAreaSqm - 0.001,
+    );
   }
 
   // --- treemap partition -------------------------------------------------
@@ -1168,8 +1208,10 @@ class LayoutGenerator {
       }
       thickness = _roundToGrid(math.min(thickness, free));
 
-      final double rowTotal =
-          row.fold(0, (double sum, int index) => sum + weights[index]);
+      final double rowTotal = row.fold(
+        0,
+        (double sum, int index) => sum + weights[index],
+      );
       final double start = horizontal ? area.x : area.y;
       final double end = start + side;
 

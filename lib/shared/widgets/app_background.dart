@@ -23,10 +23,7 @@ class AppBackground extends StatelessWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        gradient: background,
-      ),
+      decoration: BoxDecoration(color: scheme.surface, gradient: background),
       child: Stack(
         children: [
           if (showGrid)
@@ -74,9 +71,7 @@ class _Glow extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [color, color.withValues(alpha: 0)],
-          ),
+          gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import '../../../../shared/painters/blueprint_grid_painter.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/status_pill.dart';
 import '../../domain/entities/project.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Cover gradients rotated through the mock projects.
 const List<LinearGradient> _coverGradients = <LinearGradient>[
@@ -15,22 +16,22 @@ const List<LinearGradient> _coverGradients = <LinearGradient>[
 
 extension ProjectStatusPresentation on ProjectStatus {
   String get label => switch (this) {
-        ProjectStatus.planning => 'Planning',
-        ProjectStatus.inProgress => 'In progress',
-        ProjectStatus.completed => 'Completed',
-      };
+    ProjectStatus.planning => 'Planning',
+    ProjectStatus.inProgress => 'In progress',
+    ProjectStatus.completed => 'Completed',
+  };
 
   Color get color => switch (this) {
-        ProjectStatus.planning => const Color(0xFF3C7BFF),
-        ProjectStatus.inProgress => const Color(0xFFF5A524),
-        ProjectStatus.completed => const Color(0xFF16C7A8),
-      };
+    ProjectStatus.planning => const Color(0xFF3C7BFF),
+    ProjectStatus.inProgress => const Color(0xFFF5A524),
+    ProjectStatus.completed => const Color(0xFF16C7A8),
+  };
 
   IconData get icon => switch (this) {
-        ProjectStatus.planning => Icons.edit_location_alt_outlined,
-        ProjectStatus.inProgress => Icons.autorenew,
-        ProjectStatus.completed => Icons.check_circle_outline,
-      };
+    ProjectStatus.planning => Icons.edit_location_alt_outlined,
+    ProjectStatus.inProgress => Icons.autorenew,
+    ProjectStatus.completed => Icons.check_circle_outline,
+  };
 }
 
 /// Project summary card used in the dashboard grid.
@@ -44,8 +45,8 @@ class ProjectCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
-    final LinearGradient cover = _coverGradients[
-        project.paletteIndex % _coverGradients.length];
+    final LinearGradient cover =
+        _coverGradients[project.paletteIndex % _coverGradients.length];
 
     return AppCard(
       onTap: onTap,
@@ -60,7 +61,7 @@ class ProjectCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   project.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -72,7 +73,7 @@ class ProjectCard extends StatelessWidget {
                     Icon(Icons.place_outlined, size: 14, color: muted),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         project.location,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -100,12 +101,13 @@ class ProjectCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     const Spacer(),
                     Flexible(
-                      child: Text(
+                      child: AppText(
                         Formatters.relativeTime(project.updatedAt),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style:
-                            theme.textTheme.labelSmall?.copyWith(color: muted),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: muted,
+                        ),
                       ),
                     ),
                   ],
@@ -135,9 +137,7 @@ class _ProjectCover extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(gradient: gradient),
-            ),
+            DecoratedBox(decoration: BoxDecoration(gradient: gradient)),
             CustomPaint(
               painter: const BlueprintGridPainter(
                 lineColor: Colors.white,
@@ -163,12 +163,12 @@ class _ProjectCover extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text(
+                  AppText(
                     project.land.dimensionsLabel,
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          fontWeight: FontWeight.w600,
-                        ),
+                      color: Colors.white.withValues(alpha: 0.92),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
@@ -205,7 +205,7 @@ class _MetaChip extends StatelessWidget {
       children: [
         Icon(icon, size: 14, color: color),
         const SizedBox(width: 4),
-        Text(
+        AppText(
           label,
           style: theme.textTheme.labelSmall?.copyWith(color: color),
         ),

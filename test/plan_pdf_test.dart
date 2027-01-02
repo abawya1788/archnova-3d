@@ -29,33 +29,32 @@ void main() {
     required double width,
     required double height,
     List<RoomOpening> openings = const <RoomOpening>[],
-  }) =>
-      Room(
-        id: id,
-        name: name,
-        kind: kind,
-        x: x,
-        y: y,
-        width: width,
-        height: height,
-        openings: openings,
-      );
+  }) => Room(
+    id: id,
+    name: name,
+    kind: kind,
+    x: x,
+    y: y,
+    width: width,
+    height: height,
+    openings: openings,
+  );
 
   RoomOpening door(Room room, WallSide side, double offset) => RoomOpening(
-        id: '${room.id}-door',
-        kind: OpeningKind.door,
-        side: side,
-        offset: offset,
-        width: 0.9,
-      );
+    id: '${room.id}-door',
+    kind: OpeningKind.door,
+    side: side,
+    offset: offset,
+    width: 0.9,
+  );
 
   RoomOpening window(Room room, WallSide side, double offset) => RoomOpening(
-        id: '${room.id}-window',
-        kind: OpeningKind.window,
-        side: side,
-        offset: offset,
-        width: 1.6,
-      );
+    id: '${room.id}-window',
+    kind: OpeningKind.window,
+    side: side,
+    offset: offset,
+    width: 1.6,
+  );
 
   final Room living = room(
     id: 'r1',
@@ -79,14 +78,18 @@ void main() {
   FloorPlan planWithEverything() {
     return FloorPlan(
       rooms: <Room>[
-        living.copyWith(openings: <RoomOpening>[
-          door(living, WallSide.south, 2.5),
-          window(living, WallSide.east, 1.2),
-        ]),
-        bedroom.copyWith(openings: <RoomOpening>[
-          door(bedroom, WallSide.south, 1.4),
-          window(bedroom, WallSide.north, 1.0),
-        ]),
+        living.copyWith(
+          openings: <RoomOpening>[
+            door(living, WallSide.south, 2.5),
+            window(living, WallSide.east, 1.2),
+          ],
+        ),
+        bedroom.copyWith(
+          openings: <RoomOpening>[
+            door(bedroom, WallSide.south, 1.4),
+            window(bedroom, WallSide.north, 1.0),
+          ],
+        ),
       ],
       zones: <SiteZone>[
         const SiteZone(
@@ -147,7 +150,10 @@ void main() {
     });
 
     test('keeps only characters the core font can draw', () {
-      expect(PlanPdfBuilder.printable('Villa Rosa', 'Floor plan'), 'Villa Rosa');
+      expect(
+        PlanPdfBuilder.printable('Villa Rosa', 'Floor plan'),
+        'Villa Rosa',
+      );
       expect(PlanPdfBuilder.printable('فيلا روزا', 'Floor plan'), 'Floor plan');
       expect(PlanPdfBuilder.printable('  ', 'Floor plan'), 'Floor plan');
       // Accented Latin-1 text survives, which covers most European names.
@@ -189,8 +195,11 @@ void main() {
       // An embedded TrueType font file in the PDF: without it the Arabic would
       // fall back to the core font and print as nothing.
       expect(raw, contains('/FontFile2'));
-      expect(raw.contains('/Arabic') || raw.contains('NotoNaskhArabic'), isTrue,
-          reason: 'the embedded font should be named for the PDF reader');
+      expect(
+        raw.contains('/Arabic') || raw.contains('NotoNaskhArabic'),
+        isTrue,
+        reason: 'the embedded font should be named for the PDF reader',
+      );
 
       // The sheet still fits on one page with the Arabic labels.
       expect(RegExp(r'/Type\s*/Page').hasMatch(raw), isTrue);

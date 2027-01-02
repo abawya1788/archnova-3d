@@ -23,7 +23,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// Every other test in this repository runs without a database.
 void main() {
   final String dsn = Platform.environment['ARCHNOVA_PG_TEST'] ?? '';
-  final String psql = Platform.environment['ARCHNOVA_PSQL'] ??
+  final String psql =
+      Platform.environment['ARCHNOVA_PSQL'] ??
       '${Platform.environment['PGROOT'] ?? ''}/bin/psql';
   final String? skip = dsn.isEmpty
       ? 'Set ARCHNOVA_PG_TEST to a migrated PostgreSQL connection string'
@@ -100,7 +101,8 @@ void main() {
   String literal(String value) => "'${value.replaceAll("'", "''")}'";
 
   /// Runs [body] as the signed-in owner, after creating a fresh project.
-  String asOwner(String body) => '''
+  String asOwner(String body) =>
+      '''
 set role authenticated;
 set request.jwt.claim.sub = ${literal(owner)};
 select public.create_project_with_plot(
@@ -116,10 +118,14 @@ reset role;
       '${DateTime.now().microsecondsSinceEpoch}.sql',
     )..writeAsStringSync(sql);
     try {
-      return await Process.run(
-        psql,
-        <String>[dsn, '-v', 'ON_ERROR_STOP=1', '-At', '-f', script.path],
-      );
+      return await Process.run(psql, <String>[
+        dsn,
+        '-v',
+        'ON_ERROR_STOP=1',
+        '-At',
+        '-f',
+        script.path,
+      ]);
     } finally {
       script.deleteSync();
     }
@@ -140,11 +146,13 @@ delete from public.projects where owner_id = ${literal(owner)};
     }
   });
 
-  test('save_floor_plan stores rooms and zones and returns them intact',
-      () async {
-    final String payload = jsonEncode(plan.toJson());
+  test(
+    'save_floor_plan stores rooms and zones and returns them intact',
+    () async {
+      final String payload = jsonEncode(plan.toJson());
 
-    final ProcessResult saved = await runSql(asOwner('''
+      final ProcessResult saved = await runSql(
+        asOwner('''
 -- `(func()).id` evaluates the call once; `func() is not null` would compare the
 -- whole composite and be false whenever any project column is null.
 select (public.save_floor_plan(
@@ -152,15 +160,16 @@ select (public.save_floor_plan(
     where owner_id = ${literal(owner)} order by created_at desc limit 1),
   ${literal(payload)}::jsonb
 )).id is not null as saved;
-'''));
+'''),
+      );
 
-    expect(saved.exitCode, 0, reason: '${saved.stderr}');
-    expect(
-      saved.stdout.toString().split('\n').map((String l) => l.trim()),
-      contains('t'),
-    );
+      expect(saved.exitCode, 0, reason: '${saved.stderr}');
+      expect(
+        saved.stdout.toString().split('\n').map((String l) => l.trim()),
+        contains('t'),
+      );
 
-    final ProcessResult stored = await runSql('''
+      final ProcessResult stored = await runSql('''
 select coalesce(p.floor_plan, '[]'::jsonb)::text || '|' || p.rooms::text
   from public.projects p
  where p.owner_id = ${literal(owner)}
@@ -168,27 +177,29 @@ select coalesce(p.floor_plan, '[]'::jsonb)::text || '|' || p.rooms::text
  limit 1;
 ''');
 
-    expect(stored.exitCode, 0, reason: '${stored.stderr}');
-    final List<String> parts = stored.stdout.toString().trim().split('|');
-    final FloorPlan roundTripped = FloorPlan.fromJson(jsonDecode(parts[0]));
+      expect(stored.exitCode, 0, reason: '${stored.stderr}');
+      final List<String> parts = stored.stdout.toString().trim().split('|');
+      final FloorPlan roundTripped = FloorPlan.fromJson(jsonDecode(parts[0]));
 
-    // Only room entries may drive the `projects.rooms` counter.
-    expect(parts[1].trim(), '${plan.rooms.length}');
-    expect(roundTripped.rooms.length, plan.rooms.length);
-    expect(roundTripped.zones.length, plan.zones.length);
-    expect(
-      roundTripped.rooms.map((Room r) => r.name),
-      plan.rooms.map((Room r) => r.name),
-    );
-    expect(
-      roundTripped.zones.map((SiteZone z) => z.kind),
-      plan.zones.map((SiteZone z) => z.kind),
-    );
-    expect(
-      roundTripped.rooms.first.openings.map((RoomOpening o) => o.kind),
-      plan.rooms.first.openings.map((RoomOpening o) => o.kind),
-    );
-  }, skip: skip);
+      // Only room entries may drive the `projects.rooms` counter.
+      expect(parts[1].trim(), '${plan.rooms.length}');
+      expect(roundTripped.rooms.length, plan.rooms.length);
+      expect(roundTripped.zones.length, plan.zones.length);
+      expect(
+        roundTripped.rooms.map((Room r) => r.name),
+        plan.rooms.map((Room r) => r.name),
+      );
+      expect(
+        roundTripped.zones.map((SiteZone z) => z.kind),
+        plan.zones.map((SiteZone z) => z.kind),
+      );
+      expect(
+        roundTripped.rooms.first.openings.map((RoomOpening o) => o.kind),
+        plan.rooms.first.openings.map((RoomOpening o) => o.kind),
+      );
+    },
+    skip: skip,
+  );
 
   test('an unknown zone kind is rejected with 22023', () async {
     final String payload = jsonEncode(<Map<String, dynamic>>[
@@ -203,13 +214,15 @@ select coalesce(p.floor_plan, '[]'::jsonb)::text || '|' || p.rooms::text
       },
     ]);
 
-    final ProcessResult result = await runSql(asOwner('''
+    final ProcessResult result = await runSql(
+      asOwner('''
 select public.save_floor_plan(
   (select id from public.projects
     where owner_id = ${literal(owner)} order by created_at desc limit 1),
   ${literal(payload)}::jsonb
 );
-'''));
+'''),
+    );
 
     expect(result.exitCode, isNot(0));
     expect(result.stderr.toString(), contains('Unknown site zone kind'));

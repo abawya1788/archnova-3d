@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/app_text.dart';
 
 /// The ArchNova 3D brand lockup: squircle mark + wordmark.
 class AppLogo extends StatelessWidget {
@@ -44,7 +45,9 @@ class AppLogo extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         RichText(
-          textAlign: axis == Axis.horizontal ? TextAlign.start : TextAlign.center,
+          textAlign: axis == Axis.horizontal
+              ? TextAlign.start
+              : TextAlign.center,
           text: TextSpan(
             style: textTheme.titleLarge?.copyWith(
               color: wordmarkColor,
@@ -63,7 +66,7 @@ class AppLogo extends StatelessWidget {
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 2),
-          Text(
+          AppText(
             subtitle!,
             style: textTheme.labelMedium?.copyWith(
               color: subtitleColor ?? wordmarkColor.withValues(alpha: 0.6),
@@ -94,7 +97,11 @@ class AppLogo extends StatelessWidget {
 
     return Column(
       mainAxisSize: MainAxisSize.min,
-      children: [mark, SizedBox(height: markSize * 0.32), text],
+      children: [
+        mark,
+        SizedBox(height: markSize * 0.32),
+        text,
+      ],
     );
   }
 }

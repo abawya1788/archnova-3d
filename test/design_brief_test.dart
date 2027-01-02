@@ -96,18 +96,18 @@ void main() {
         landAreaSqm: 400,
       );
 
+      expect(brief.requirements.map((RoomRequirement r) => r.kind), <RoomKind>[
+        RoomKind.living,
+        RoomKind.kitchen,
+        RoomKind.garage,
+        RoomKind.bedroom,
+        RoomKind.bathroom,
+      ]);
       expect(
-        brief.requirements.map((RoomRequirement r) => r.kind),
-        <RoomKind>[
-          RoomKind.living,
-          RoomKind.kitchen,
-          RoomKind.garage,
-          RoomKind.bedroom,
-          RoomKind.bathroom,
-        ],
-      );
-      expect(
-        brief.requirements.fold(0, (int sum, RoomRequirement r) => sum + r.count),
+        brief.requirements.fold(
+          0,
+          (int sum, RoomRequirement r) => sum + r.count,
+        ),
         brief.roomCount,
       );
       // The garage is the first thing to go when the plot is tight.

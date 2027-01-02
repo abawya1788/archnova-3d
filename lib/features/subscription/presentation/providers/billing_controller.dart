@@ -74,13 +74,11 @@ class BillingState {
     SubscriptionPlan? pendingPlan,
     bool clearMessage = false,
     bool clearPendingPlan = false,
-  }) =>
-      BillingState(
-        phase: phase ?? this.phase,
-        message: clearMessage ? null : (message ?? this.message),
-        pendingPlan:
-            clearPendingPlan ? null : (pendingPlan ?? this.pendingPlan),
-      );
+  }) => BillingState(
+    phase: phase ?? this.phase,
+    message: clearMessage ? null : (message ?? this.message),
+    pendingPlan: clearPendingPlan ? null : (pendingPlan ?? this.pendingPlan),
+  );
 }
 
 /// Starts Stripe Checkout and the customer portal.
@@ -116,8 +114,10 @@ class BillingController extends Notifier<BillingState> {
     );
 
     try {
-      final Uri? checkoutUrl =
-          await _repository.startCheckout(plan: plan, cycle: cycle);
+      final Uri? checkoutUrl = await _repository.startCheckout(
+        plan: plan,
+        cycle: cycle,
+      );
 
       if (checkoutUrl == null) {
         // The backend applied the change itself (mock builds).
@@ -160,7 +160,7 @@ class BillingController extends Notifier<BillingState> {
 
     final UserSubscription subscription =
         ref.read(currentSubscriptionProvider).value ??
-            const UserSubscription.free();
+        const UserSubscription.free();
 
     if (!subscription.managesInStripe) {
       state = state.copyWith(

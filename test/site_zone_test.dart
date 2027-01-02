@@ -11,14 +11,14 @@ import 'package:flutter_test/flutter_test.dart';
 LandPlot land() => LandPlot.rectangle(widthMeters: 20, lengthMeters: 30);
 
 Room house() => const Room(
-      id: 'rm_1',
-      name: 'Living 1',
-      kind: RoomKind.living,
-      x: 2,
-      y: 2,
-      width: 6,
-      height: 5,
-    );
+  id: 'rm_1',
+  name: 'Living 1',
+  kind: RoomKind.living,
+  x: 2,
+  y: 2,
+  width: 6,
+  height: 5,
+);
 
 SiteZone zone({
   String id = 'zn_1',
@@ -27,15 +27,7 @@ SiteZone zone({
   double y = 10,
   double width = 6,
   double height = 5,
-}) =>
-    SiteZone(
-      id: id,
-      kind: kind,
-      x: x,
-      y: y,
-      width: width,
-      height: height,
-    );
+}) => SiteZone(id: id, kind: kind, x: x, y: y, width: width, height: height);
 
 void main() {
   group('plan serialisation', () {
@@ -50,8 +42,10 @@ void main() {
 
       final List<Map<String, dynamic>> json = plan.toJson();
       expect(json, hasLength(3));
-      expect(json.where((Map<String, dynamic> e) => e['type'] == 'zone'),
-          hasLength(2));
+      expect(
+        json.where((Map<String, dynamic> e) => e['type'] == 'zone'),
+        hasLength(2),
+      );
 
       final FloorPlan restored = FloorPlan.fromJson(json);
       expect(restored.rooms, hasLength(1));
@@ -77,8 +71,10 @@ void main() {
     });
 
     test('zones are found by point and by id', () {
-      final FloorPlan plan =
-          FloorPlan(rooms: <Room>[house()], zones: <SiteZone>[zone()]);
+      final FloorPlan plan = FloorPlan(
+        rooms: <Room>[house()],
+        zones: <SiteZone>[zone()],
+      );
       expect(plan.zoneAt(3, 11)?.id, 'zn_1');
       expect(plan.zoneAt(19, 29), isNull);
       expect(plan.zoneById('zn_1')?.kind, SiteZoneKind.garden);
@@ -97,8 +93,9 @@ void main() {
         land: land(),
       );
       expect(
-        violations.any((RuleViolation v) =>
-            v.code == 'zone_too_small' && v.isError),
+        violations.any(
+          (RuleViolation v) => v.code == 'zone_too_small' && v.isError,
+        ),
         isTrue,
       );
     });
@@ -138,8 +135,9 @@ void main() {
         land: land(),
       );
       expect(
-        violations.where((RuleViolation v) =>
-            v.code.startsWith('zone_') && v.isError),
+        violations.where(
+          (RuleViolation v) => v.code.startsWith('zone_') && v.isError,
+        ),
         isEmpty,
       );
     });
@@ -155,8 +153,8 @@ void main() {
 
   group('zone editing', () {
     test('dragging creates a snapped zone of the active kind', () {
-      final FloorPlanController controller =
-          FloorPlanController(land: land())..setTool(PlanTool.zone);
+      final FloorPlanController controller = FloorPlanController(land: land())
+        ..setTool(PlanTool.zone);
       controller.setZoneKind(SiteZoneKind.driveway);
 
       final SiteZone? created = controller.addZoneFromDrag(
@@ -175,8 +173,8 @@ void main() {
     });
 
     test('a drag below the kind minimum is rejected with a message', () {
-      final FloorPlanController controller =
-          FloorPlanController(land: land())..setTool(PlanTool.zone);
+      final FloorPlanController controller = FloorPlanController(land: land())
+        ..setTool(PlanTool.zone);
       controller.setZoneKind(SiteZoneKind.garden);
 
       final SiteZone? created = controller.addZoneFromDrag(
@@ -209,10 +207,7 @@ void main() {
     test('selecting a room clears the zone selection and vice versa', () {
       final FloorPlanController controller = FloorPlanController(
         land: land(),
-        savedPlan: FloorPlan(
-          rooms: <Room>[house()],
-          zones: <SiteZone>[zone()],
-        ),
+        savedPlan: FloorPlan(rooms: <Room>[house()], zones: <SiteZone>[zone()]),
       );
 
       controller.selectZone('zn_1');
@@ -229,10 +224,7 @@ void main() {
     test('deleteSelection removes whichever is selected', () {
       final FloorPlanController controller = FloorPlanController(
         land: land(),
-        savedPlan: FloorPlan(
-          rooms: <Room>[house()],
-          zones: <SiteZone>[zone()],
-        ),
+        savedPlan: FloorPlan(rooms: <Room>[house()], zones: <SiteZone>[zone()]),
       );
 
       controller.selectZone('zn_1');

@@ -45,10 +45,6 @@ class AppNavDestinations {
   );
 
   static List<AppNavItem> forRole({required bool isAdmin}) {
-    return <AppNavItem>[
-      projects,
-      subscription,
-      if (isAdmin) admin,
-    ];
+    return <AppNavItem>[projects, subscription, if (isAdmin) admin];
   }
 }

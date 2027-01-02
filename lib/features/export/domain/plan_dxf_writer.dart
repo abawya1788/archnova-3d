@@ -109,11 +109,7 @@ class PlanDxfWriter {
   static void _writeRoom(_Drawing drawing, Room room) {
     // ROOMS: the room outline as its own closed polyline, plus the label a
     // designer expects to see centred in it.
-    drawing.polyline(
-      layer: layerRooms,
-      points: _corners(room),
-      closed: true,
-    );
+    drawing.polyline(layer: layerRooms, points: _corners(room), closed: true);
     drawing.text(
       layer: layerRooms,
       at: _Point(room.x + 0.2, -(room.y + room.height / 2)),
@@ -136,7 +132,9 @@ class PlanDxfWriter {
 
   /// Both faces of one wall, broken into the segments the openings leave.
   static void _writeWallSide(_Drawing drawing, Room room, WallSide side) {
-    final double thickness = room.wallThicknessM <= 0 ? 0.2 : room.wallThicknessM;
+    final double thickness = room.wallThicknessM <= 0
+        ? 0.2
+        : room.wallThicknessM;
     final bool horizontal = side.togglesWidth;
     final double length = horizontal ? room.width : room.height;
 
@@ -187,8 +185,12 @@ class PlanDxfWriter {
     final _Point hinge = _along(room, opening.side, hingeAlong, 0);
     // Positive inset is inward on every side, so the leaf always swings into
     // the room, the way the canvas draws it.
-    final _Point leafEnd =
-        _along(room, opening.side, hingeAlong, opening.width);
+    final _Point leafEnd = _along(
+      room,
+      opening.side,
+      hingeAlong,
+      opening.width,
+    );
 
     drawing.line(layer: layerDoors, a: hinge, b: leafEnd);
 
@@ -215,7 +217,9 @@ class PlanDxfWriter {
   static void _writeWindow(_Drawing drawing, Room room, RoomOpening opening) {
     // The glass: two lines across the gap, at a third and two thirds of the
     // wall thickness.
-    final double thickness = room.wallThicknessM <= 0 ? 0.2 : room.wallThicknessM;
+    final double thickness = room.wallThicknessM <= 0
+        ? 0.2
+        : room.wallThicknessM;
     for (final double face in <double>[thickness / 3, thickness * 2 / 3]) {
       drawing.line(
         layer: layerWindows,
@@ -231,7 +235,12 @@ class PlanDxfWriter {
   ///
   /// Plot space puts the origin at the top-left with y growing down; the
   /// writer flips y once here so every entity above is plain DXF.
-  static _Point _along(Room room, WallSide side, double distance, double inset) {
+  static _Point _along(
+    Room room,
+    WallSide side,
+    double distance,
+    double inset,
+  ) {
     switch (side) {
       case WallSide.north:
         return _Point(room.x + distance, -(room.y + inset));
@@ -245,11 +254,11 @@ class PlanDxfWriter {
   }
 
   static List<_Point> _corners(Room room) => <_Point>[
-        _Point(room.x, -room.y),
-        _Point(room.right, -room.y),
-        _Point(room.right, -room.bottom),
-        _Point(room.x, -room.bottom),
-      ];
+    _Point(room.x, -room.y),
+    _Point(room.right, -room.y),
+    _Point(room.right, -room.bottom),
+    _Point(room.x, -room.bottom),
+  ];
 
   static double _angle(_Point from, _Point to) {
     final double degrees =
@@ -290,29 +299,34 @@ class _Drawing {
     required double radius,
     required double startAngle,
     required double endAngle,
-  }) =>
-      _entities.add(_Arc(layer, centre, radius, startAngle, endAngle));
+  }) => _entities.add(_Arc(layer, centre, radius, startAngle, endAngle));
 
   void polyline({
     required String layer,
     required List<_Point> points,
     bool closed = false,
-  }) =>
-      _entities.add(_Polyline(layer, points, closed));
+  }) => _entities.add(_Polyline(layer, points, closed));
 
   void text({
     required String layer,
     required _Point at,
     required double height,
     required String value,
-  }) =>
-      _entities.add(_Text(layer, at, height, value));
+  }) => _entities.add(_Text(layer, at, height, value));
 
   String toDxf({required List<String> comments}) {
-    final double minX = _entities.isEmpty ? 0 : _entities.map((_Entity e) => e.minX).reduce(math.min);
-    final double maxX = _entities.isEmpty ? 0 : _entities.map((_Entity e) => e.maxX).reduce(math.max);
-    final double minY = _entities.isEmpty ? 0 : _entities.map((_Entity e) => e.minY).reduce(math.min);
-    final double maxY = _entities.isEmpty ? 0 : _entities.map((_Entity e) => e.maxY).reduce(math.max);
+    final double minX = _entities.isEmpty
+        ? 0
+        : _entities.map((_Entity e) => e.minX).reduce(math.min);
+    final double maxX = _entities.isEmpty
+        ? 0
+        : _entities.map((_Entity e) => e.maxX).reduce(math.max);
+    final double minY = _entities.isEmpty
+        ? 0
+        : _entities.map((_Entity e) => e.minY).reduce(math.min);
+    final double maxY = _entities.isEmpty
+        ? 0
+        : _entities.map((_Entity e) => e.maxY).reduce(math.max);
 
     final _DxfBuffer out = _DxfBuffer();
     for (final String comment in comments) {
@@ -407,8 +421,13 @@ class _Line extends _Entity {
 }
 
 class _Arc extends _Entity {
-  const _Arc(super.layer, this.centre, this.radius, this.startAngle,
-      this.endAngle);
+  const _Arc(
+    super.layer,
+    this.centre,
+    this.radius,
+    this.startAngle,
+    this.endAngle,
+  );
 
   final _Point centre;
   final double radius;

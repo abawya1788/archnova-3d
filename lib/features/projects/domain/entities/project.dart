@@ -10,16 +10,16 @@ enum ProjectStatus {
   completed;
 
   static ProjectStatus fromDb(String? value) => switch (value) {
-        'in_progress' => ProjectStatus.inProgress,
-        'completed' => ProjectStatus.completed,
-        _ => ProjectStatus.planning,
-      };
+    'in_progress' => ProjectStatus.inProgress,
+    'completed' => ProjectStatus.completed,
+    _ => ProjectStatus.planning,
+  };
 
   String get dbValue => switch (this) {
-        ProjectStatus.planning => 'planning',
-        ProjectStatus.inProgress => 'in_progress',
-        ProjectStatus.completed => 'completed',
-      };
+    ProjectStatus.planning => 'planning',
+    ProjectStatus.inProgress => 'in_progress',
+    ProjectStatus.completed => 'completed',
+  };
 }
 
 /// A land-planning project.

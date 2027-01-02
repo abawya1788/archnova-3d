@@ -88,8 +88,10 @@ class SupabaseBillingRepository implements BillingRepository {
     required String missingFunctionMessage,
   }) async {
     try {
-      final FunctionResponse response =
-          await _client.functions.invoke(function, body: body);
+      final FunctionResponse response = await _client.functions.invoke(
+        function,
+        body: body,
+      );
 
       final Object? data = response.data;
       if (data is Map && data['url'] is String) {

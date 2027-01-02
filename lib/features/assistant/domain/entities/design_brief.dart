@@ -124,18 +124,18 @@ class DesignBrief {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'bedrooms': bedrooms,
-        'bathrooms': bathrooms,
-        'living_rooms': livingRooms,
-        'kitchens': kitchens,
-        'offices': offices,
-        'garages': garages,
-        'storeys': storeys,
-        'requested_land_area_sqm': requestedLandAreaSqm,
-        'prompt': rawPrompt,
-        'inferred': isInferred,
-        'notes': notes,
-      };
+    'bedrooms': bedrooms,
+    'bathrooms': bathrooms,
+    'living_rooms': livingRooms,
+    'kitchens': kitchens,
+    'offices': offices,
+    'garages': garages,
+    'storeys': storeys,
+    'requested_land_area_sqm': requestedLandAreaSqm,
+    'prompt': rawPrompt,
+    'inferred': isInferred,
+    'notes': notes,
+  };
 
   /// Human readable programme, used in the UI chips.
   String get summary {
@@ -169,7 +169,8 @@ class DesignBrief {
     final int? storeys = _countFor(text, _storeyPattern);
     final double? requestedArea = _areaFor(text);
 
-    final bool nothingParsed = bedrooms == null &&
+    final bool nothingParsed =
+        bedrooms == null &&
         bathrooms == null &&
         livingRooms == 0 &&
         kitchens == 0 &&
@@ -190,22 +191,27 @@ class DesignBrief {
     }
 
     final int resolvedBedrooms = bedrooms ?? 0;
-    final int resolvedBathrooms = bathrooms ??
+    final int resolvedBathrooms =
+        bathrooms ??
         (resolvedBedrooms == 0 ? 1 : (resolvedBedrooms / 2).ceil());
 
     if (resolvedBedrooms == 0) {
       notes.add('No bedrooms were mentioned; the plan is living space only.');
     }
     if (storeys != null && storeys > 1) {
-      notes.add('Only the ground floor is generated for now; the rest of the '
-          '$storeys-storey brief is kept for a later pass.');
+      notes.add(
+        'Only the ground floor is generated for now; the rest of the '
+        '$storeys-storey brief is kept for a later pass.',
+      );
     }
     if (requestedArea != null &&
         landAreaSqm > 0 &&
         (requestedArea - landAreaSqm).abs() / landAreaSqm > 0.15) {
-      notes.add('The request mentions '
-          '${requestedArea.toStringAsFixed(0)} m² but the saved land is '
-          '${landAreaSqm.toStringAsFixed(0)} m²; the saved boundary wins.');
+      notes.add(
+        'The request mentions '
+        '${requestedArea.toStringAsFixed(0)} m² but the saved land is '
+        '${landAreaSqm.toStringAsFixed(0)} m²; the saved boundary wins.',
+      );
     }
 
     return DesignBrief(
@@ -227,12 +233,12 @@ class DesignBrief {
     final int bedrooms = landAreaSqm < 150
         ? 1
         : landAreaSqm < 250
-            ? 2
-            : landAreaSqm < 400
-                ? 3
-                : landAreaSqm < 700
-                    ? 4
-                    : 5;
+        ? 2
+        : landAreaSqm < 400
+        ? 3
+        : landAreaSqm < 700
+        ? 4
+        : 5;
     return DesignBrief(
       bedrooms: bedrooms,
       bathrooms: bedrooms <= 1 ? 1 : (bedrooms / 2).ceil(),
@@ -258,29 +264,44 @@ class DesignBrief {
     String? rawPrompt,
     bool? isInferred,
     List<String>? notes,
-  }) =>
-      DesignBrief(
-        bedrooms: bedrooms ?? this.bedrooms,
-        bathrooms: bathrooms ?? this.bathrooms,
-        livingRooms: livingRooms ?? this.livingRooms,
-        kitchens: kitchens ?? this.kitchens,
-        offices: offices ?? this.offices,
-        garages: garages ?? this.garages,
-        storeys: storeys ?? this.storeys,
-        requestedLandAreaSqm:
-            requestedLandAreaSqm ?? this.requestedLandAreaSqm,
-        rawPrompt: rawPrompt ?? this.rawPrompt,
-        isInferred: isInferred ?? this.isInferred,
-        notes: notes ?? this.notes,
-      );
+  }) => DesignBrief(
+    bedrooms: bedrooms ?? this.bedrooms,
+    bathrooms: bathrooms ?? this.bathrooms,
+    livingRooms: livingRooms ?? this.livingRooms,
+    kitchens: kitchens ?? this.kitchens,
+    offices: offices ?? this.offices,
+    garages: garages ?? this.garages,
+    storeys: storeys ?? this.storeys,
+    requestedLandAreaSqm: requestedLandAreaSqm ?? this.requestedLandAreaSqm,
+    rawPrompt: rawPrompt ?? this.rawPrompt,
+    isInferred: isInferred ?? this.isInferred,
+    notes: notes ?? this.notes,
+  );
 }
 
 const Map<String, String> _digitMap = <String, String>{
-  '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
-  '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
-  '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
-  '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
-  '٫': '.', ',': ' ',
+  '٠': '0',
+  '١': '1',
+  '٢': '2',
+  '٣': '3',
+  '٤': '4',
+  '٥': '5',
+  '٦': '6',
+  '٧': '7',
+  '٨': '8',
+  '٩': '9',
+  '۰': '0',
+  '۱': '1',
+  '۲': '2',
+  '۳': '3',
+  '۴': '4',
+  '۵': '5',
+  '۶': '6',
+  '۷': '7',
+  '۸': '8',
+  '۹': '9',
+  '٫': '.',
+  ',': ' ',
 };
 
 /// Arabic-Indic digits and diacritics are folded away so one regex set covers
@@ -310,7 +331,9 @@ final RegExp _livingPattern = RegExp(
 );
 final RegExp _kitchenPattern = RegExp(r'مطبخ|مطابخ|kitchen');
 final RegExp _officePattern = RegExp(r'مكتب|مكاتب|office|study');
-final RegExp _garagePattern = RegExp(r'جراج|كراج|مرآب|مراب|garage|carport|parking');
+final RegExp _garagePattern = RegExp(
+  r'جراج|كراج|مرآب|مراب|garage|carport|parking',
+);
 final RegExp _storeyPattern = RegExp(
   r'(\d+)\s*(?:طوابق|طابق|ادوار|أدوار|دور\b|floors?|storeys?|stories)',
 );

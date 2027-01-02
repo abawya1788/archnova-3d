@@ -111,16 +111,23 @@ void main() {
   final FloorPlan plan = FloorPlan(
     rooms: <Room>[living],
     zones: const <SiteZone>[
-      SiteZone(id: 'z1', kind: SiteZoneKind.garden, x: 10, y: 2, width: 6, height: 8),
+      SiteZone(
+        id: 'z1',
+        kind: SiteZoneKind.garden,
+        x: 10,
+        y: 2,
+        width: 6,
+        height: 8,
+      ),
     ],
   );
 
   String build({FloorPlan? withPlan}) => PlanDxfWriter.build(
-        projectName: 'Villa Rosa',
-        land: land,
-        plan: withPlan ?? plan,
-        generatedAt: DateTime(2026, 12, 24),
-      );
+    projectName: 'Villa Rosa',
+    land: land,
+    plan: withPlan ?? plan,
+    generatedAt: DateTime(2026, 12, 24),
+  );
 
   group('DXF document structure', () {
     test('is an R12 ASCII file with header, tables, entities and EOF', () {
@@ -147,8 +154,10 @@ void main() {
 
     test('uses CRLF line endings, like AutoCAD writes', () {
       expect(build().contains('\r\n'), isTrue);
-      expect(RegExp('\n').allMatches(build()).length,
-          RegExp('\r\n').allMatches(build()).length);
+      expect(
+        RegExp('\n').allMatches(build()).length,
+        RegExp('\r\n').allMatches(build()).length,
+      );
     });
 
     test('carries the project name in a comment group', () {
@@ -162,8 +171,10 @@ void main() {
       for (final String layer in PlanDxfWriter.layerColours.keys) {
         expect(dxf.contains(2, layer), isTrue, reason: 'layer $layer missing');
       }
-      expect(PlanDxfWriter.layerColours.keys,
-          containsAll(<String>['WALLS', 'DOORS', 'WINDOWS', 'ROOMS', 'SITE']));
+      expect(
+        PlanDxfWriter.layerColours.keys,
+        containsAll(<String>['WALLS', 'DOORS', 'WINDOWS', 'ROOMS', 'SITE']),
+      );
     });
 
     test('every entity sits on one of those layers', () {
@@ -187,8 +198,18 @@ void main() {
       // 20 x 30 plot, y flipped so north is up in CAD.
       expect(points.length, 4);
       expect(points.first, <double>[0, 0]);
-      expect(points.map((List<double> p) => p[0]).reduce((double a, double b) => a > b ? a : b), 20);
-      expect(points.map((List<double> p) => p[1]).reduce((double a, double b) => a < b ? a : b), -30);
+      expect(
+        points
+            .map((List<double> p) => p[0])
+            .reduce((double a, double b) => a > b ? a : b),
+        20,
+      );
+      expect(
+        points
+            .map((List<double> p) => p[1])
+            .reduce((double a, double b) => a < b ? a : b),
+        -30,
+      );
 
       final Map<String, String> polyline = dxf
           .ofType('POLYLINE')
@@ -200,8 +221,9 @@ void main() {
       final _Dxf dxf = _Dxf.parse(build());
       final Iterable<Map<String, String>> texts = dxf.ofType('TEXT');
       expect(
-        texts.any((Map<String, String> e) =>
-            e['8'] == 'SITE' && e['1'] == '600.0 m2'),
+        texts.any(
+          (Map<String, String> e) => e['8'] == 'SITE' && e['1'] == '600.0 m2',
+        ),
         isTrue,
       );
     });
@@ -212,8 +234,9 @@ void main() {
       final _Dxf dxf = _Dxf.parse(build());
       expect(dxf.vertices('ROOMS').length, 4);
 
-      final Iterable<Map<String, String>> texts =
-          dxf.ofType('TEXT').where((Map<String, String> e) => e['8'] == 'ROOMS');
+      final Iterable<Map<String, String>> texts = dxf
+          .ofType('TEXT')
+          .where((Map<String, String> e) => e['8'] == 'ROOMS');
       expect(texts.single['1'], 'Living 30.0m2');
     });
 
@@ -237,8 +260,10 @@ void main() {
       expect(walls, isNotEmpty);
       // 4 sides x 2 faces x 2 segments (each side is cut by one opening) plus
       // 8 end caps.
-      expect(walls.where((Map<String, String> e) => e['type'] == 'LINE').length,
-          greaterThanOrEqualTo(16));
+      expect(
+        walls.where((Map<String, String> e) => e['type'] == 'LINE').length,
+        greaterThanOrEqualTo(16),
+      );
     });
 
     test('leaves a gap where the door sits', () {
@@ -283,8 +308,9 @@ void main() {
       final _Dxf dxf = _Dxf.parse(build());
       final List<Map<String, String>> doors = dxf.onLayer('DOORS');
 
-      final Map<String, String> arc =
-          doors.singleWhere((Map<String, String> e) => e['type'] == 'ARC');
+      final Map<String, String> arc = doors.singleWhere(
+        (Map<String, String> e) => e['type'] == 'ARC',
+      );
       expect(double.parse(arc['40']!), closeTo(1.0, 1e-6));
 
       final double start = double.parse(arc['50']!);
@@ -292,10 +318,12 @@ void main() {
       final double sweep = (end - start) % 360;
       expect(sweep, closeTo(90, 0.001), reason: 'swing must be a quarter turn');
 
-      final Map<String, String> leaf =
-          doors.singleWhere((Map<String, String> e) => e['type'] == 'LINE');
-      final double leafLength = ((double.parse(leaf['10']!) - double.parse(leaf['11']!)).abs() +
-              (double.parse(leaf['20']!) - double.parse(leaf['21']!)).abs());
+      final Map<String, String> leaf = doors.singleWhere(
+        (Map<String, String> e) => e['type'] == 'LINE',
+      );
+      final double leafLength =
+          ((double.parse(leaf['10']!) - double.parse(leaf['11']!)).abs() +
+          (double.parse(leaf['20']!) - double.parse(leaf['21']!)).abs());
       expect(leafLength, closeTo(1.0, 1e-6));
     });
 
@@ -339,10 +367,7 @@ void main() {
     });
 
     test('falls back when nothing usable is left', () {
-      expect(
-        planFileName('   ///   ', extension: 'dxf'),
-        'archnova-plan.dxf',
-      );
+      expect(planFileName('   ///   ', extension: 'dxf'), 'archnova-plan.dxf');
     });
   });
 }

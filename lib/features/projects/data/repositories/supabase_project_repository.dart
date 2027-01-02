@@ -29,7 +29,9 @@ class SupabaseProjectRepository implements ProjectRepository {
 
       return rows.map(projectFromRow).toList(growable: false);
     } on PostgrestException catch (error) {
-      debugPrint('[ArchNova] fetchProjects failed: ${error.code} ${error.message}');
+      debugPrint(
+        '[ArchNova] fetchProjects failed: ${error.code} ${error.message}',
+      );
       throw ProjectFailure.fromCode(error.code, error.message);
     }
   }
@@ -74,9 +76,13 @@ class SupabaseProjectRepository implements ProjectRepository {
         ),
       );
 
-      final String? projectId = response is Map ? response['id'] as String? : null;
+      final String? projectId = response is Map
+          ? response['id'] as String?
+          : null;
       if (projectId == null) {
-        throw const ProjectFailure('The backend did not return the new project.');
+        throw const ProjectFailure(
+          'The backend did not return the new project.',
+        );
       }
 
       final Project? project = await fetchProject(projectId);
@@ -86,7 +92,8 @@ class SupabaseProjectRepository implements ProjectRepository {
       return project;
     } on PostgrestException catch (error) {
       debugPrint(
-          '[ArchNova] createProject failed: ${error.code} ${error.message}');
+        '[ArchNova] createProject failed: ${error.code} ${error.message}',
+      );
       throw ProjectFailure.fromCode(error.code, error.message);
     }
   }
@@ -116,7 +123,8 @@ class SupabaseProjectRepository implements ProjectRepository {
       return project;
     } on PostgrestException catch (error) {
       debugPrint(
-          '[ArchNova] saveFloorPlan failed: ${error.code} ${error.message}');
+        '[ArchNova] saveFloorPlan failed: ${error.code} ${error.message}',
+      );
       throw ProjectFailure.fromCode(error.code, error.message);
     }
   }

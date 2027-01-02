@@ -10,6 +10,8 @@ import '../../../projects/domain/entities/land_plot.dart';
 import '../../domain/building_rules.dart';
 import '../../domain/entities/floor_plan.dart';
 import '../../../export/domain/plan_dxf_reader.dart';
+import '../../../../shared/widgets/app_text.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Sheet that reads a `.dxf` drawing and turns it into the draft plan.
 ///
@@ -75,8 +77,9 @@ class _DxfImportSheetState extends State<DxfImportSheet> {
       _error = null;
     });
     try {
-      final String source =
-          await rootBundle.loadString(DxfImportSheet.sampleAsset);
+      final String source = await rootBundle.loadString(
+        DxfImportSheet.sampleAsset,
+      );
       _analyse(source, sourceName: 'villa-rosa.dxf');
     } on Object catch (error) {
       if (mounted) setState(() => _error = _describe(error));
@@ -87,14 +90,16 @@ class _DxfImportSheetState extends State<DxfImportSheet> {
 
   void _analyse(String source, {required String sourceName}) {
     try {
-      final DxfImportOutcome outcome =
-          widget.importer.importInto(dxf: source, land: widget.land);
+      final DxfImportOutcome outcome = widget.importer.importInto(
+        dxf: source,
+        land: widget.land,
+      );
       if (mounted) {
         setState(() {
           _outcome = outcome;
           _error = outcome.isEmpty
               ? 'No rooms were found in $sourceName. Check that the drawing '
-                  'uses the ROOMS layer.'
+                    'uses the ROOMS layer.'
               : null;
           _sourceName = sourceName;
         });
@@ -130,22 +135,26 @@ class _DxfImportSheetState extends State<DxfImportSheet> {
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  const Icon(Icons.upload_file_outlined,
-                      color: AppColors.primary),
+                  const Icon(
+                    Icons.upload_file_outlined,
+                    color: AppColors.primary,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text('Import a DXF drawing',
-                        style: theme.textTheme.titleLarge),
+                    child: AppText(
+                      'Import a DXF drawing',
+                      style: theme.textTheme.titleLarge,
+                    ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: context.tr('Close'),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close),
                   ),
                 ],
               ),
               const SizedBox(height: 4),
-              Text(
+              AppText(
                 'Rooms, walls, doors, windows and outdoor areas are read back '
                 'into the draft. Nothing is saved until you press Save plan.',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -161,13 +170,13 @@ class _DxfImportSheetState extends State<DxfImportSheet> {
                     key: const ValueKey<String>('dxf-pick-file'),
                     onPressed: _busy ? null : _pickFile,
                     icon: const Icon(Icons.folder_open_outlined, size: 18),
-                    label: const Text('Choose .dxf file'),
+                    label: const AppText('Choose .dxf file'),
                   ),
                   OutlinedButton.icon(
                     key: const ValueKey<String>('dxf-load-sample'),
                     onPressed: _busy ? null : _loadSample,
                     icon: const Icon(Icons.auto_stories_outlined, size: 18),
-                    label: const Text('Load the sample plan'),
+                    label: const AppText('Load the sample plan'),
                   ),
                 ],
               ),
@@ -183,7 +192,8 @@ class _DxfImportSheetState extends State<DxfImportSheet> {
                   labelText: '…or paste DXF text',
                   hintText: '0\nSECTION\n2\nENTITIES …',
                   border: const OutlineInputBorder(),
-                  helperText: 'Handy on desktop and web when the file is '
+                  helperText:
+                      'Handy on desktop and web when the file is '
                       'already open in a text editor.',
                 ),
               ),
@@ -194,11 +204,11 @@ class _DxfImportSheetState extends State<DxfImportSheet> {
                   onPressed: _text.text.trim().isEmpty
                       ? null
                       : () => _analyse(
-                            _text.text,
-                            sourceName: 'the pasted drawing',
-                          ),
+                          _text.text,
+                          sourceName: 'the pasted drawing',
+                        ),
                   icon: const Icon(Icons.search, size: 18),
-                  label: const Text('Analyse'),
+                  label: const AppText('Analyse'),
                 ),
               ),
               if (_busy) const LinearProgressIndicator(minHeight: 2),
@@ -216,15 +226,16 @@ class _DxfImportSheetState extends State<DxfImportSheet> {
                 _Summary(outcome: outcome, sourceName: _sourceName),
                 if (outcome.violations.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 14),
-                  Text('Rule checks', style: theme.textTheme.titleSmall),
+                  AppText('Rule checks', style: theme.textTheme.titleSmall),
                   const SizedBox(height: 6),
-                  for (final RuleViolation violation
-                      in outcome.violations.take(8))
+                  for (final RuleViolation violation in outcome.violations.take(
+                    8,
+                  ))
                     _ViolationRow(violation: violation),
                   if (outcome.violations.length > 8)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text(
+                      child: AppText(
                         '+${outcome.violations.length - 8} more in the rules '
                         'panel after importing.',
                         style: theme.textTheme.labelSmall,
@@ -236,17 +247,21 @@ class _DxfImportSheetState extends State<DxfImportSheet> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Icon(Icons.info_outline,
-                          size: 14,
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.55)),
+                      Icon(
+                        Icons.info_outline,
+                        size: 14,
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.55,
+                        ),
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           note,
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.6),
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.6,
+                            ),
                           ),
                         ),
                       ),
@@ -260,7 +275,7 @@ class _DxfImportSheetState extends State<DxfImportSheet> {
                 children: <Widget>[
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
+                    child: const AppText('Cancel'),
                   ),
                   const SizedBox(width: 10),
                   FilledButton.icon(
@@ -272,7 +287,7 @@ class _DxfImportSheetState extends State<DxfImportSheet> {
                             Navigator.of(context).pop(true);
                           },
                     icon: const Icon(Icons.check, size: 18),
-                    label: Text(
+                    label: AppText(
                       outcome == null
                           ? 'Import'
                           : 'Import ${outcome.roomCount} rooms',
@@ -315,24 +330,33 @@ class _Summary extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(Icons.rule_folder_outlined,
-                  size: 18, color: AppColors.accent),
+              Icon(
+                Icons.rule_folder_outlined,
+                size: 18,
+                color: AppColors.accent,
+              ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: AppText(
                   sourceName == null ? 'Drawing analysed' : sourceName!,
                   style: theme.textTheme.titleSmall,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (outcome.errors.isEmpty)
-                Text('No blocking errors',
-                    style: theme.textTheme.labelSmall
-                        ?.copyWith(color: AppColors.accent))
+                AppText(
+                  'No blocking errors',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.accent,
+                  ),
+                )
               else
-                Text('${outcome.errors.length} blocking',
-                    style: theme.textTheme.labelSmall
-                        ?.copyWith(color: AppColors.danger)),
+                AppText(
+                  '${outcome.errors.length} blocking',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.danger,
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -344,17 +368,21 @@ class _Summary extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
+                    AppText(
                       label.toUpperCase(),
                       style: theme.textTheme.labelSmall?.copyWith(
                         letterSpacing: 0.6,
-                        color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.5,
+                        ),
                       ),
                     ),
-                    Text(value,
-                        style: theme.textTheme.titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    AppText(
+                      value,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ],
                 ),
             ],
@@ -373,8 +401,7 @@ class _ViolationRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color colour =
-        violation.isError ? AppColors.danger : AppColors.amber;
+    final Color colour = violation.isError ? AppColors.danger : AppColors.amber;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -390,7 +417,7 @@ class _ViolationRow extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(
+            child: AppText(
               violation.message,
               style: theme.textTheme.labelSmall?.copyWith(color: colour),
             ),
@@ -432,12 +459,14 @@ class _Banner extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
+                AppText(
                   title,
-                  style: theme.textTheme.labelMedium
-                      ?.copyWith(color: colour, fontWeight: FontWeight.w700),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colour,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                Text(
+                AppText(
                   message,
                   style: theme.textTheme.labelSmall?.copyWith(color: colour),
                 ),

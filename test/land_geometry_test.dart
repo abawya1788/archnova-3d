@@ -65,7 +65,10 @@ void main() {
 
   group('LandPlot', () {
     test('rectangle computes area and perimeter', () {
-      final LandPlot land = LandPlot.rectangle(widthMeters: 20, lengthMeters: 30);
+      final LandPlot land = LandPlot.rectangle(
+        widthMeters: 20,
+        lengthMeters: 30,
+      );
 
       expect(land.isValid, isTrue);
       expect(land.areaSqm, 600);

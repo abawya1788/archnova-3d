@@ -49,20 +49,21 @@ class RecordingExporter implements PlanExportService {
     this.land = land;
   }
 }
+
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   final LandPlot land = LandPlot.rectangle(widthMeters: 20, lengthMeters: 30);
 
   Project projectFor(LandPlot plot) => Project(
-        id: 'p1',
-        name: 'Test plot',
-        location: 'Test',
-        land: plot,
-        rooms: 0,
-        updatedAt: DateTime(2026, 1, 1),
-        status: ProjectStatus.planning,
-      );
+    id: 'p1',
+    name: 'Test plot',
+    location: 'Test',
+    land: plot,
+    rooms: 0,
+    updatedAt: DateTime(2026, 1, 1),
+    status: ProjectStatus.planning,
+  );
 
   Widget canvasHarness(FloorPlanController controller) {
     return MaterialApp(
@@ -186,7 +187,10 @@ void main() {
       await tester.pumpWidget(canvasHarness(controller));
 
       final Offset topLeft = tester.getTopLeft(find.byType(FloorPlanCanvas));
-      await tester.dragFrom(topLeft + const Offset(200, 100), const Offset(120, 90));
+      await tester.dragFrom(
+        topLeft + const Offset(200, 100),
+        const Offset(120, 90),
+      );
       await tester.pumpAndSettle();
 
       expect(controller.plan.count, 1);
@@ -196,7 +200,9 @@ void main() {
       expect(controller.selectedRoomId, room.id);
     });
 
-    testWidgets('tapping selects and then clears the selection', (tester) async {
+    testWidgets('tapping selects and then clears the selection', (
+      tester,
+    ) async {
       final FloorPlanController controller = FloorPlanController(land: land);
       controller.addRoomFromDrag(
         const PlotPoint(x: 3, y: 4),
@@ -205,7 +211,9 @@ void main() {
       await tester.pumpWidget(canvasHarness(controller));
 
       // Land is 20 × 30 m inside a 600 × 500 canvas: scale ≈ 14.8 px/m.
-      final Offset canvasTopLeft = tester.getTopLeft(find.byType(FloorPlanCanvas));
+      final Offset canvasTopLeft = tester.getTopLeft(
+        find.byType(FloorPlanCanvas),
+      );
       await tester.tapAt(canvasTopLeft + const Offset(250, 130));
       await tester.pumpAndSettle();
       expect(controller.selectedRoomId, isNotNull);
@@ -285,8 +293,9 @@ void main() {
   });
 
   group('workspace', () {
-    testWidgets('drawing rebuilds the rules panel and saving persists',
-        (tester) async {
+    testWidgets('drawing rebuilds the rules panel and saving persists', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1400, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -309,13 +318,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Drag on the land to draw the first room'),
-          findsOneWidget);
+      expect(
+        find.textContaining('Drag on the land to draw the first room'),
+        findsOneWidget,
+      );
 
       // Start inside the drawn land (the plot is centred and fitted), not at
       // the canvas corner, so the room lands within the boundary.
-      final Rect canvasRect =
-          tester.getRect(find.byKey(const ValueKey<String>('plan-canvas')));
+      final Rect canvasRect = tester.getRect(
+        find.byKey(const ValueKey<String>('plan-canvas')),
+      );
       await tester.dragFrom(
         canvasRect.topLeft +
             Offset(canvasRect.width * 0.30, canvasRect.height * 0.25),
@@ -325,8 +337,10 @@ void main() {
 
       // The panel must follow the canvas: the new room has no door yet.
       expect(find.textContaining('has no door yet'), findsOneWidget);
-      expect(find.textContaining('Drag on the land to draw the first room'),
-          findsNothing);
+      expect(
+        find.textContaining('Drag on the land to draw the first room'),
+        findsNothing,
+      );
 
       await tester.tap(find.text('Save floor plan'));
       await tester.pumpAndSettle();
@@ -382,8 +396,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final Rect canvasRect =
-          tester.getRect(find.byKey(const ValueKey<String>('plan-canvas')));
+      final Rect canvasRect = tester.getRect(
+        find.byKey(const ValueKey<String>('plan-canvas')),
+      );
       await tester.dragFrom(
         canvasRect.topLeft +
             Offset(canvasRect.width * 0.30, canvasRect.height * 0.25),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/localization/app_localizations.dart';
 import '../../core/theme/theme_mode_provider.dart';
 
 /// Cycles the app between system, light and dark themes.
@@ -19,7 +20,7 @@ class ThemeModeButton extends ConsumerWidget {
     };
 
     return Tooltip(
-      message: 'Theme: ${mode.label}',
+      message: context.tr('Theme: ${context.tr(mode.label)}'),
       child: Material(
         color: scheme.surfaceContainerHigh,
         shape: RoundedRectangleBorder(

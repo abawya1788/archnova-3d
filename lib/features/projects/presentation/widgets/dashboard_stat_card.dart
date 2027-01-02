@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Compact KPI tile for the dashboard header row.
 class DashboardStatCard extends StatelessWidget {
@@ -43,7 +44,7 @@ class DashboardStatCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: AppText(
                   label,
                   maxLines: 2,
                   style: theme.textTheme.labelMedium?.copyWith(color: muted),
@@ -52,7 +53,7 @@ class DashboardStatCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Text(
+          AppText(
             value,
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w700,
@@ -60,7 +61,7 @@ class DashboardStatCard extends StatelessWidget {
           ),
           if (caption != null) ...[
             const SizedBox(height: 4),
-            Text(
+            AppText(
               caption!,
               style: theme.textTheme.labelSmall?.copyWith(color: muted),
             ),

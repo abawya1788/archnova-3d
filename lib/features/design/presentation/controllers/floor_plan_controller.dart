@@ -17,8 +17,8 @@ class FloorPlanController extends ChangeNotifier {
   FloorPlanController({
     required this.land,
     FloorPlan savedPlan = FloorPlan.empty,
-  })  : _plan = savedPlan,
-        _savedPlan = savedPlan;
+  }) : _plan = savedPlan,
+       _savedPlan = savedPlan;
 
   final LandPlot land;
 
@@ -114,16 +114,29 @@ class FloorPlanController extends ChangeNotifier {
 
   /// Creates an outdoor area from a drag, snapping to the grid.
   SiteZone? addZoneFromDrag(PlotPoint start, PlotPoint end) {
-    final double left = snapToGrid(start.x < end.x ? start.x : end.x, step: snapStepM);
-    final double top = snapToGrid(start.y < end.y ? start.y : end.y, step: snapStepM);
-    final double right = snapToGrid(start.x > end.x ? start.x : end.x, step: snapStepM);
-    final double bottom = snapToGrid(start.y > end.y ? start.y : end.y, step: snapStepM);
+    final double left = snapToGrid(
+      start.x < end.x ? start.x : end.x,
+      step: snapStepM,
+    );
+    final double top = snapToGrid(
+      start.y < end.y ? start.y : end.y,
+      step: snapStepM,
+    );
+    final double right = snapToGrid(
+      start.x > end.x ? start.x : end.x,
+      step: snapStepM,
+    );
+    final double bottom = snapToGrid(
+      start.y > end.y ? start.y : end.y,
+      step: snapStepM,
+    );
 
     final double width = right - left;
     final double height = bottom - top;
     final double minimum = _zoneKind.minimumSizeM;
     if (width < minimum || height < minimum) {
-      _lastMessage = '${_zoneKind.label} needs at least '
+      _lastMessage =
+          '${_zoneKind.label} needs at least '
           '${minimum.toStringAsFixed(1)} m on each side.';
       notifyListeners();
       return null;
@@ -210,15 +223,28 @@ class FloorPlanController extends ChangeNotifier {
   ///
   /// Returns the new room, or null when the drag was too small to be a room.
   Room? addRoomFromDrag(PlotPoint start, PlotPoint end) {
-    final double left = snapToGrid(start.x < end.x ? start.x : end.x, step: snapStepM);
-    final double top = snapToGrid(start.y < end.y ? start.y : end.y, step: snapStepM);
-    final double right = snapToGrid(start.x > end.x ? start.x : end.x, step: snapStepM);
-    final double bottom = snapToGrid(start.y > end.y ? start.y : end.y, step: snapStepM);
+    final double left = snapToGrid(
+      start.x < end.x ? start.x : end.x,
+      step: snapStepM,
+    );
+    final double top = snapToGrid(
+      start.y < end.y ? start.y : end.y,
+      step: snapStepM,
+    );
+    final double right = snapToGrid(
+      start.x > end.x ? start.x : end.x,
+      step: snapStepM,
+    );
+    final double bottom = snapToGrid(
+      start.y > end.y ? start.y : end.y,
+      step: snapStepM,
+    );
 
     final double width = right - left;
     final double height = bottom - top;
     if (width < minDragM || height < minDragM) {
-      _lastMessage = 'Drag at least ${minDragM.toStringAsFixed(0)} m to draw a room.';
+      _lastMessage =
+          'Drag at least ${minDragM.toStringAsFixed(0)} m to draw a room.';
       notifyListeners();
       return null;
     }
@@ -254,12 +280,13 @@ class FloorPlanController extends ChangeNotifier {
     if (room == null) return null;
     final Map<RoomHandle, (double, double)> corners =
         <RoomHandle, (double, double)>{
-      RoomHandle.topLeft: (room.x, room.y),
-      RoomHandle.topRight: (room.right, room.y),
-      RoomHandle.bottomLeft: (room.x, room.bottom),
-      RoomHandle.bottomRight: (room.right, room.bottom),
-    };
-    for (final MapEntry<RoomHandle, (double, double)> entry in corners.entries) {
+          RoomHandle.topLeft: (room.x, room.y),
+          RoomHandle.topRight: (room.right, room.y),
+          RoomHandle.bottomLeft: (room.x, room.bottom),
+          RoomHandle.bottomRight: (room.right, room.bottom),
+        };
+    for (final MapEntry<RoomHandle, (double, double)> entry
+        in corners.entries) {
       final double dx = (entry.value.$1 - x).abs();
       final double dy = (entry.value.$2 - y).abs();
       if (dx <= tolerance && dy <= tolerance) return entry.key;
@@ -339,8 +366,9 @@ class FloorPlanController extends ChangeNotifier {
       return false;
     }
 
-    final OpeningKind openingKind =
-        _tool == PlanTool.window ? OpeningKind.window : OpeningKind.door;
+    final OpeningKind openingKind = _tool == PlanTool.window
+        ? OpeningKind.window
+        : OpeningKind.door;
     final double wall = room.wallLength(side);
     final double desired = openingKind == OpeningKind.door
         ? BuildingDefaults.doorWidthM
@@ -369,7 +397,8 @@ class FloorPlanController extends ChangeNotifier {
     );
 
     _plan = _plan.replaceRoom(room.withOpening(opening));
-    _lastMessage = '${openingKind.label} added to ${room.name} '
+    _lastMessage =
+        '${openingKind.label} added to ${room.name} '
         '(${side.label.toLowerCase()} wall).';
     notifyListeners();
     return true;
@@ -415,7 +444,7 @@ class FloorPlanController extends ChangeNotifier {
     _lastMessage = imported.isEmpty
         ? null
         : 'Imported ${imported.count} rooms and ${imported.zoneCount} outdoor '
-            'areas. Save the plan to keep them.';
+              'areas. Save the plan to keep them.';
     notifyListeners();
   }
 

@@ -448,3 +448,23 @@ git -c credential.https://github.com.helper= \
 Symptom when the token lacks access to the repo: `remote: Write access to
 repository not granted` (HTTP 403), and `GET /repos/<owner>/<repo>` returns 404
 for that token even though the repo exists.
+
+## Arabic localization (Sprint 10)
+
+- Every user-facing string goes through `AppText` (or `context.tr(...)` outside
+  widgets); the Arabic dictionary is `kArabicStrings` in
+  `lib/core/localization/arabic_strings.dart`. Missing keys fall back to the
+  English source, so an untranslated string never throws.
+- Templated keys (`'{0} m walls · {1} rooms'`) are matched as regexes and sorted
+  by **literal length, longest first**. Without that, the generic `'{0} · {1}'`
+  entry matches any `a · b` string and blocks the dedicated line.
+- Values filled into a template are translated one level deep, so `'0 m²'` and
+  `'mock repository'` do not need to be translated at the call site.
+- Canvas text is painted, not built: `FloorPlanPainter` takes a `translate`
+  callback (identity by default) and callers pass `context.tr`.
+- After a bulk append to the dictionary, dedupe keys (dart errors on duplicate
+  map keys), then `dart format` and `flutter analyze`.
+- Playwright + Flutter web: the auth page has **three** buttons named
+  `Sign in`/`تسجيل الدخول` (segmented tab, submit, and the demo rows). Pick by
+  `bounding_box().y` — the submit sits between 380 and 760 px on a 1440 × 1000
+  viewport; grabbing the last one silently signs in as the *Admin demo* row.

@@ -17,12 +17,14 @@ class AppConfig {
 
   /// New-style publishable key (`sb_publishable_...`). Safe to ship to clients;
   /// it only unlocks what Row Level Security allows.
-  static const String supabasePublishableKey =
-      String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+  static const String supabasePublishableKey = String.fromEnvironment(
+    'SUPABASE_PUBLISHABLE_KEY',
+  );
 
   /// Legacy anon key (`eyJ...`), still accepted for older projects.
-  static const String supabaseAnonKey =
-      String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const String supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+  );
 
   static String get supabaseKey => supabasePublishableKey.isNotEmpty
       ? supabasePublishableKey

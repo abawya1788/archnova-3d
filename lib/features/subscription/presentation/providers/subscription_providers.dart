@@ -15,8 +15,8 @@ final subscriptionPlansProvider = Provider<List<SubscriptionPlan>>(
 /// no subscription row), so every screen agrees with Stripe.
 final currentPlanProvider = Provider<SubscriptionPlan>((ref) {
   final List<SubscriptionPlan> plans = ref.watch(subscriptionPlansProvider);
-  final String planId = ref.watch(currentSubscriptionProvider).value?.appPlanId
-      ?? 'free';
+  final String planId =
+      ref.watch(currentSubscriptionProvider).value?.appPlanId ?? 'free';
   return plans.firstWhere(
     (SubscriptionPlan plan) => plan.id == planId,
     orElse: () => plans.first,
@@ -38,5 +38,5 @@ class BillingCycleController extends Notifier<BillingCycle> {
 
 final billingCycleProvider =
     NotifierProvider<BillingCycleController, BillingCycle>(
-  BillingCycleController.new,
-);
+      BillingCycleController.new,
+    );

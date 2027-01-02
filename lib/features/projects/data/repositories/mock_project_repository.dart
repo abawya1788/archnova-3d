@@ -62,8 +62,9 @@ class MockProjectRepository implements ProjectRepository {
   }) async {
     await Future<void>.delayed(AppConfig.mockLatency);
 
-    final int index =
-        _projects.indexWhere((Project project) => project.id == projectId);
+    final int index = _projects.indexWhere(
+      (Project project) => project.id == projectId,
+    );
     if (index < 0) {
       throw StateError('Project $projectId not found in the mock store.');
     }

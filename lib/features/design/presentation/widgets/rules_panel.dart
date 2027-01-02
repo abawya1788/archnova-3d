@@ -6,6 +6,7 @@ import '../../../projects/domain/entities/project.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/building_rules.dart';
 import '../controllers/floor_plan_controller.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Live rule feedback plus the save action for the floor plan editor.
 class RulesPanel extends StatelessWidget {
@@ -45,7 +46,7 @@ class RulesPanel extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(
+                child: AppText(
                   'Building rules',
                   style: theme.textTheme.titleMedium,
                 ),
@@ -112,7 +113,7 @@ class RulesPanel extends StatelessWidget {
             ),
           const SizedBox(height: 14),
           if (controller.lastMessage != null) ...<Widget>[
-            Text(
+            AppText(
               controller.lastMessage!,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
@@ -135,7 +136,7 @@ class RulesPanel extends StatelessWidget {
                   const Icon(Icons.visibility_outlined, size: 16),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       'Read-only: you can inspect the plan and export it, but '
                       'only editors and the owner can save changes.',
                       style: theme.textTheme.labelSmall,
@@ -156,7 +157,7 @@ class RulesPanel extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.save_outlined),
-                label: Text(
+                label: AppText(
                   controller.canSave
                       ? 'Save floor plan'
                       : 'Fix blocking issues to save',
@@ -173,11 +174,11 @@ class RulesPanel extends StatelessWidget {
                   child: TextButton.icon(
                     onPressed: controller.isDirty && !saving ? onReset : null,
                     icon: const Icon(Icons.undo, size: 18),
-                    label: const Text('Discard changes'),
+                    label: const AppText('Discard changes'),
                   ),
                 ),
                 if (controller.isDirty)
-                  Text(
+                  AppText(
                     'Unsaved',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: const Color(0xFFF5A524),
@@ -212,13 +213,13 @@ class _Metric extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
+          AppText(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
             ),
           ),
-          Text(
+          AppText(
             value,
             style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w700,
@@ -247,7 +248,7 @@ class _Hint extends StatelessWidget {
         Icon(icon, size: 16, color: color),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(
+          child: AppText(
             message,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.75),

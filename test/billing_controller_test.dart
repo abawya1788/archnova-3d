@@ -84,8 +84,10 @@ ProviderContainer containerWith(
 
 void main() {
   test('mock checkout upgrades the plan without leaving the app', () async {
-    final ProviderContainer container =
-        containerWith(MockBillingRepository(), RecordingOpener());
+    final ProviderContainer container = containerWith(
+      MockBillingRepository(),
+      RecordingOpener(),
+    );
 
     expect(
       (await container.read(currentSubscriptionProvider.future)).isFree,
@@ -97,8 +99,9 @@ void main() {
         .choose(architect, BillingCycle.yearly);
 
     final BillingState state = container.read(billingControllerProvider);
-    final UserSubscription subscription =
-        await container.read(currentSubscriptionProvider.future);
+    final UserSubscription subscription = await container.read(
+      currentSubscriptionProvider.future,
+    );
 
     expect(state.phase, BillingPhase.updated);
     expect(subscription.planId, 'architect');
@@ -111,8 +114,10 @@ void main() {
 
   test('a real checkout URL is handed to the opener', () async {
     final RecordingOpener opener = RecordingOpener();
-    final ProviderContainer container =
-        containerWith(CheckoutRepository(), opener);
+    final ProviderContainer container = containerWith(
+      CheckoutRepository(),
+      opener,
+    );
 
     container.read(billingControllerProvider);
     await container
@@ -151,8 +156,10 @@ void main() {
   });
 
   test('manage() refuses when Stripe does not own the subscription', () async {
-    final ProviderContainer container =
-        containerWith(MockBillingRepository(), RecordingOpener());
+    final ProviderContainer container = containerWith(
+      MockBillingRepository(),
+      RecordingOpener(),
+    );
 
     container.read(billingControllerProvider);
     await container.read(billingControllerProvider.notifier).manage();
@@ -207,8 +214,10 @@ void main() {
   });
 
   test('acknowledge clears the message so snackbars do not repeat', () async {
-    final ProviderContainer container =
-        containerWith(MockBillingRepository(), RecordingOpener());
+    final ProviderContainer container = containerWith(
+      MockBillingRepository(),
+      RecordingOpener(),
+    );
 
     container.read(billingControllerProvider);
     await container

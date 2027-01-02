@@ -39,7 +39,14 @@ class FloorPlanPainter extends CustomPainter {
     required this.danger,
     required this.labelColor,
     this.showGrid = true,
+    this.translate = _identity,
   });
+
+  /// Canvas labels are painted, not built, so the page passes
+  /// `context.tr` in to keep them in the active language.
+  final String Function(String input) translate;
+
+  static String _identity(String input) => input;
 
   final List<PlotPoint> corners;
   final FloorPlan plan;
@@ -346,7 +353,7 @@ class FloorPlanPainter extends CustomPainter {
             ),
           ),
           TextSpan(
-            text: '\n${room.area.toStringAsFixed(1)} m²',
+            text: translate('\n${room.area.toStringAsFixed(1)} m²'),
             style: TextStyle(
               color: labelColor.withValues(alpha: 0.7),
               fontSize: 10,
@@ -400,7 +407,9 @@ class FloorPlanPainter extends CustomPainter {
     final TextPainter label = TextPainter(
       textDirection: TextDirection.ltr,
       text: TextSpan(
-        text: 'Land ${polygonAreaSqm(corners).toStringAsFixed(1)} m²',
+        text: translate(
+          'Land ${polygonAreaSqm(corners).toStringAsFixed(1)} m²',
+        ),
         style: TextStyle(
           color: labelColor.withValues(alpha: 0.65),
           fontSize: 10,

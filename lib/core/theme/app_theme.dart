@@ -17,24 +17,30 @@ class AppTheme {
   static ThemeData _build(Brightness brightness) {
     final bool isDark = brightness == Brightness.dark;
 
-    final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      brightness: brightness,
-    ).copyWith(
-      primary: AppColors.primary,
-      secondary: AppColors.accent,
-      tertiary: AppColors.amber,
-      surface: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-      surfaceContainer: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-      surfaceContainerHigh:
-          isDark ? AppColors.darkSurfaceHigh : AppColors.lightSurfaceHigh,
-      surfaceContainerHighest:
-          isDark ? AppColors.darkSurfaceHigh : AppColors.lightSurfaceHigh,
-      outline: isDark ? AppColors.darkOutline : AppColors.lightOutline,
-      outlineVariant:
-          isDark ? AppColors.darkOutline : AppColors.lightOutline,
-      error: AppColors.danger,
-    );
+    final ColorScheme scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: brightness,
+        ).copyWith(
+          primary: AppColors.primary,
+          secondary: AppColors.accent,
+          tertiary: AppColors.amber,
+          surface: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+          surfaceContainer: isDark
+              ? AppColors.darkSurface
+              : AppColors.lightSurface,
+          surfaceContainerHigh: isDark
+              ? AppColors.darkSurfaceHigh
+              : AppColors.lightSurfaceHigh,
+          surfaceContainerHighest: isDark
+              ? AppColors.darkSurfaceHigh
+              : AppColors.lightSurfaceHigh,
+          outline: isDark ? AppColors.darkOutline : AppColors.lightOutline,
+          outlineVariant: isDark
+              ? AppColors.darkOutline
+              : AppColors.lightOutline,
+          error: AppColors.danger,
+        );
 
     final TextTheme textTheme = _textTheme(brightness);
 
@@ -42,8 +48,9 @@ class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor:
-          isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      scaffoldBackgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       textTheme: textTheme,
       visualDensity: VisualDensity.adaptivePlatformDensity,
       splashFactory: InkSparkle.splashFactory,
@@ -69,8 +76,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: scheme.surfaceContainerHigh,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 18,
+        ),
         hintStyle: textTheme.bodyMedium?.copyWith(
           color: scheme.onSurface.withValues(alpha: 0.45),
         ),
@@ -130,16 +139,12 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: isDark ? AppColors.darkSurfaceHigh : Colors.black87,
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: scheme.surfaceContainerHigh,
         side: BorderSide(color: scheme.outline),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(999),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         labelStyle: textTheme.labelMedium,
       ),
       tooltipTheme: TooltipThemeData(

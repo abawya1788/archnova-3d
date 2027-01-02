@@ -13,9 +13,9 @@ enum PlotShapeType {
   String get dbValue => name;
 
   String get label => switch (this) {
-        PlotShapeType.rectangle => 'Rectangle',
-        PlotShapeType.polygon => 'Free polygon',
-      };
+    PlotShapeType.rectangle => 'Rectangle',
+    PlotShapeType.polygon => 'Free polygon',
+  };
 }
 
 /// The mandatory land boundary of a project.
@@ -133,8 +133,9 @@ class LandPlot {
   }
 
   /// Payload sent to the `create_project_with_plot` RPC.
-  List<Map<String, dynamic>>? get polygonPointsJson =>
-      isPolygon ? points.map((PlotPoint point) => point.toJson()).toList() : null;
+  List<Map<String, dynamic>>? get polygonPointsJson => isPolygon
+      ? points.map((PlotPoint point) => point.toJson()).toList()
+      : null;
 
   static String _trim(String value) =>
       value.endsWith('.0') ? value.substring(0, value.length - 2) : value;

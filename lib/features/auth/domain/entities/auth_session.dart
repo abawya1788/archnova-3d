@@ -21,16 +21,16 @@ class AuthSession {
   });
 
   const AuthSession.unknown()
-      : status = AuthStatus.unknown,
-        user = null,
-        isSubmitting = false,
-        errorMessage = null;
+    : status = AuthStatus.unknown,
+      user = null,
+      isSubmitting = false,
+      errorMessage = null;
 
   const AuthSession.signedOut()
-      : status = AuthStatus.unauthenticated,
-        user = null,
-        isSubmitting = false,
-        errorMessage = null;
+    : status = AuthStatus.unauthenticated,
+      user = null,
+      isSubmitting = false,
+      errorMessage = null;
 
   final AuthStatus status;
   final AppUser? user;
@@ -41,7 +41,8 @@ class AuthSession {
   /// Human readable error produced by the last attempt, if any.
   final String? errorMessage;
 
-  bool get isAuthenticated => status == AuthStatus.authenticated && user != null;
+  bool get isAuthenticated =>
+      status == AuthStatus.authenticated && user != null;
   bool get isAdmin => user?.isAdmin ?? false;
 
   AuthSession copyWith({

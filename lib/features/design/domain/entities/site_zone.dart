@@ -8,31 +8,31 @@ enum SiteZoneKind {
   path;
 
   static SiteZoneKind fromDb(Object? value) => SiteZoneKind.values.firstWhere(
-        (SiteZoneKind kind) => kind.name == value,
-        orElse: () => SiteZoneKind.garden,
-      );
+    (SiteZoneKind kind) => kind.name == value,
+    orElse: () => SiteZoneKind.garden,
+  );
 
   String get label => switch (this) {
-        SiteZoneKind.entrance => 'Entrance',
-        SiteZoneKind.garden => 'Garden',
-        SiteZoneKind.driveway => 'Driveway',
-        SiteZoneKind.path => 'Path',
-      };
+    SiteZoneKind.entrance => 'Entrance',
+    SiteZoneKind.garden => 'Garden',
+    SiteZoneKind.driveway => 'Driveway',
+    SiteZoneKind.path => 'Path',
+  };
 
   /// Minimum sensible size, in metres, for each feature.
   double get minimumSizeM => switch (this) {
-        SiteZoneKind.entrance => 1.0,
-        SiteZoneKind.garden => 2.0,
-        SiteZoneKind.driveway => 2.5,
-        SiteZoneKind.path => 0.8,
-      };
+    SiteZoneKind.entrance => 1.0,
+    SiteZoneKind.garden => 2.0,
+    SiteZoneKind.driveway => 2.5,
+    SiteZoneKind.path => 0.8,
+  };
 
   Color get color => switch (this) {
-        SiteZoneKind.entrance => const Color(0xFFE0B100),
-        SiteZoneKind.garden => const Color(0xFF2E9E5B),
-        SiteZoneKind.driveway => const Color(0xFF6B7280),
-        SiteZoneKind.path => const Color(0xFFB08968),
-      };
+    SiteZoneKind.entrance => const Color(0xFFE0B100),
+    SiteZoneKind.garden => const Color(0xFF2E9E5B),
+    SiteZoneKind.driveway => const Color(0xFF6B7280),
+    SiteZoneKind.path => const Color(0xFFB08968),
+  };
 }
 
 /// A rectangle of land given over to an outdoor use: the gate, the garden, the
@@ -49,13 +49,13 @@ class SiteZone {
   });
 
   factory SiteZone.fromJson(Map<String, dynamic> json) => SiteZone(
-        id: json['id'] as String? ?? '',
-        kind: SiteZoneKind.fromDb(json['kind']),
-        x: (json['x'] as num?)?.toDouble() ?? 0,
-        y: (json['y'] as num?)?.toDouble() ?? 0,
-        width: (json['width'] as num?)?.toDouble() ?? 0,
-        height: (json['height'] as num?)?.toDouble() ?? 0,
-      );
+    id: json['id'] as String? ?? '',
+    kind: SiteZoneKind.fromDb(json['kind']),
+    x: (json['x'] as num?)?.toDouble() ?? 0,
+    y: (json['y'] as num?)?.toDouble() ?? 0,
+    width: (json['width'] as num?)?.toDouble() ?? 0,
+    height: (json['height'] as num?)?.toDouble() ?? 0,
+  );
 
   final String id;
   final SiteZoneKind kind;
@@ -99,15 +99,15 @@ class SiteZone {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'type': 'zone',
-        'id': id,
-        'kind': kind.name,
-        'name': label,
-        'x': _round(x),
-        'y': _round(y),
-        'width': _round(width),
-        'height': _round(height),
-      };
+    'type': 'zone',
+    'id': id,
+    'kind': kind.name,
+    'name': label,
+    'x': _round(x),
+    'y': _round(y),
+    'width': _round(width),
+    'height': _round(height),
+  };
 
   @override
   bool operator ==(Object other) =>

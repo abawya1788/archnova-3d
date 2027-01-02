@@ -15,47 +15,50 @@ void main() {
   );
 
   FloorPlan buildPlan() => LayoutGenerator.generate(
-        land: plot,
-        brief: DesignBrief.parse('3 bedrooms, 2 bathrooms, kitchen',
-            landAreaSqm: plot.areaSqm),
-      ).plan;
+    land: plot,
+    brief: DesignBrief.parse(
+      '3 bedrooms, 2 bathrooms, kitchen',
+      landAreaSqm: plot.areaSqm,
+    ),
+  ).plan;
 
   group('CostEstimator', () {
     test('returns an empty estimate for an empty plan', () {
-      expect(
-        CostEstimator.estimate(plan: FloorPlan.empty).total,
-        0,
-      );
+      expect(CostEstimator.estimate(plan: FloorPlan.empty).total, 0);
       expect(CostEstimator.estimate(plan: FloorPlan.empty).lines, isEmpty);
     });
 
     test('prices the whole plan, openings included', () {
       final FloorPlan plan = buildPlan();
-      final CostEstimate estimate =
-          CostEstimator.estimate(plan: plan, tier: MaterialTier.standard);
+      final CostEstimate estimate = CostEstimator.estimate(
+        plan: plan,
+        tier: MaterialTier.standard,
+      );
 
       expect(estimate.builtAreaSqm, closeTo(plan.builtArea, 0.001));
       expect(estimate.doors, greaterThan(0));
       expect(estimate.windows, greaterThan(0));
       expect(estimate.subtotal, greaterThan(0));
       // 8% contingency on top of the line items.
-      expect(
-        estimate.total,
-        closeTo(estimate.subtotal * 1.08, 0.001),
-      );
+      expect(estimate.total, closeTo(estimate.subtotal * 1.08, 0.001));
       expect(estimate.low, lessThan(estimate.total));
       expect(estimate.high, greaterThan(estimate.total));
     });
 
-    test('premium costs more than standard, which costs more than economy',
-        () {
+    test('premium costs more than standard, which costs more than economy', () {
       final FloorPlan plan = buildPlan();
-      final double economy =
-          CostEstimator.estimate(plan: plan, tier: MaterialTier.economy).total;
-      final double standard =
-          CostEstimator.estimate(plan: plan, tier: MaterialTier.standard).total;
-      final double premium =
-          CostEstimator.estimate(plan: plan, tier: MaterialTier.premium).total;
+      final double economy = CostEstimator.estimate(
+        plan: plan,
+        tier: MaterialTier.economy,
+      ).total;
+      final double standard = CostEstimator.estimate(
+        plan: plan,
+        tier: MaterialTier.standard,
+      ).total;
+      final double premium = CostEstimator.estimate(
+        plan: plan,
+        tier: MaterialTier.premium,
+      ).total;
 
       expect(economy, lessThan(standard));
       expect(standard, lessThan(premium));
@@ -63,11 +66,15 @@ void main() {
 
     test('per-room costs add up to the line items minus the outdoor works', () {
       final FloorPlan plan = buildPlan();
-      final CostEstimate estimate =
-          CostEstimator.estimate(plan: plan, tier: MaterialTier.premium);
+      final CostEstimate estimate = CostEstimator.estimate(
+        plan: plan,
+        tier: MaterialTier.premium,
+      );
 
-      final double roomsTotal = estimate.rooms
-          .fold(0, (double sum, RoomCost cost) => sum + cost.cost);
+      final double roomsTotal = estimate.rooms.fold(
+        0,
+        (double sum, RoomCost cost) => sum + cost.cost,
+      );
       final double outdoor = estimate.lines
           .where((CostLine line) => line.label == 'Outdoor works')
           .fold(0, (double sum, CostLine line) => sum + line.total);
@@ -84,7 +91,9 @@ void main() {
       final FloorPlan large = LayoutGenerator.generate(
         land: plot,
         brief: DesignBrief.parse(
-            '4 bedrooms, 3 bathrooms, kitchen, living room', landAreaSqm: 300),
+          '4 bedrooms, 3 bathrooms, kitchen, living room',
+          landAreaSqm: 300,
+        ),
       ).plan;
 
       expect(

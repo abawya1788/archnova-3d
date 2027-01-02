@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/painters/blueprint_grid_painter.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Big gradient call-to-action that starts the project creation flow.
 class NewProjectCtaCard extends StatelessWidget {
@@ -43,12 +44,15 @@ class NewProjectCtaCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: Colors.white24),
                       ),
-                      child: const Icon(Icons.add_box_outlined,
-                          color: Colors.white, size: 22),
+                      child: const Icon(
+                        Icons.add_box_outlined,
+                        color: Colors.white,
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         'New Project',
                         style: textTheme.titleLarge?.copyWith(
                           color: Colors.white,
@@ -59,7 +63,7 @@ class NewProjectCtaCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 14),
-                Text(
+                AppText(
                   'Define your plot by dimensions or draw it on the map, and '
                   'let ArchNova calculate the buildable area.',
                   style: textTheme.bodyMedium?.copyWith(
@@ -79,7 +83,7 @@ class NewProjectCtaCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                     ),
                     icon: const Icon(Icons.arrow_forward, size: 18),
-                    label: const Text('Start planning'),
+                    label: const AppText('Start planning'),
                   ),
                 ),
               ],

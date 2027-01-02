@@ -55,22 +55,21 @@ void main() {
     return applied;
   }
 
-  testWidgets('starts in demo mode with an inferred programme',
-      (WidgetTester tester) async {
+  testWidgets('starts in demo mode with an inferred programme', (
+    WidgetTester tester,
+  ) async {
     await pumpWorkspace(tester);
 
     expect(find.text('Demo mode'), findsOneWidget);
-    expect(
-      find.textContaining('Running the bundled engine'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Running the bundled engine'), findsOneWidget);
     // Nothing typed yet, so the programme is inferred from the plot.
     expect(find.textContaining('No room counts detected'), findsOneWidget);
     expect(find.text('Suggest a layout for this plot'), findsOneWidget);
   });
 
-  testWidgets('generates a proposal with rooms and a budget',
-      (WidgetTester tester) async {
+  testWidgets('generates a proposal with rooms and a budget', (
+    WidgetTester tester,
+  ) async {
     await pumpWorkspace(tester);
 
     await tester.enterText(
@@ -96,8 +95,9 @@ void main() {
     expect(find.textContaining('Corridor'), findsWidgets);
   });
 
-  testWidgets('accepting a proposal hands the plan to the caller',
-      (WidgetTester tester) async {
+  testWidgets('accepting a proposal hands the plan to the caller', (
+    WidgetTester tester,
+  ) async {
     final List<FloorPlan> applied = await pumpWorkspace(tester);
 
     await tester.enterText(find.byType(TextFormField), '2 bedrooms, kitchen');
@@ -116,8 +116,9 @@ void main() {
     expect(applied.single.count, greaterThanOrEqualTo(3));
   });
 
-  testWidgets('switching material tier reprices without regenerating',
-      (WidgetTester tester) async {
+  testWidgets('switching material tier reprices without regenerating', (
+    WidgetTester tester,
+  ) async {
     await pumpWorkspace(tester);
 
     await tester.enterText(find.byType(TextFormField), '2 bedrooms, kitchen');

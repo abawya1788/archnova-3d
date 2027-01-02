@@ -24,10 +24,10 @@ class AdminOverviewMapper {
   }
 
   static int _int(Object? value) => switch (value) {
-        num n => n.toInt(),
-        String s => int.tryParse(s) ?? 0,
-        _ => 0,
-      };
+    num n => n.toInt(),
+    String s => int.tryParse(s) ?? 0,
+    _ => 0,
+  };
 
   /// `{"explorer": 12, "architect": 4}` → `{"Explorer": 12, "Architect": 4}`.
   static Map<String, int> _planBreakdown(Object? raw) {
@@ -60,7 +60,8 @@ class AdminOverviewMapper {
             name: (entry['name'] as String?) ?? 'Unnamed',
             email: (entry['email'] as String?) ?? '',
             plan: planLabel('${entry['plan']}'),
-            joinedAt: DateTime.tryParse('${entry['joinedAt']}')?.toLocal() ??
+            joinedAt:
+                DateTime.tryParse('${entry['joinedAt']}')?.toLocal() ??
                 DateTime.now(),
           ),
     ];

@@ -10,22 +10,22 @@ enum SubscriptionStatus {
   canceled;
 
   static SubscriptionStatus fromDb(Object? value) => switch (value) {
-        'trialing' => SubscriptionStatus.trialing,
-        'past_due' => SubscriptionStatus.pastDue,
-        'canceled' => SubscriptionStatus.canceled,
-        _ => SubscriptionStatus.active,
-      };
+    'trialing' => SubscriptionStatus.trialing,
+    'past_due' => SubscriptionStatus.pastDue,
+    'canceled' => SubscriptionStatus.canceled,
+    _ => SubscriptionStatus.active,
+  };
 
   String get label => switch (this) {
-        SubscriptionStatus.active => 'Active',
-        SubscriptionStatus.trialing => 'Trial',
-        SubscriptionStatus.pastDue => 'Payment due',
-        SubscriptionStatus.canceled => 'Canceled',
-      };
+    SubscriptionStatus.active => 'Active',
+    SubscriptionStatus.trialing => 'Trial',
+    SubscriptionStatus.pastDue => 'Payment due',
+    SubscriptionStatus.canceled => 'Canceled',
+  };
 
   /// A past-due or canceled subscription no longer unlocks paid features.
-  bool get isCurrent => this == SubscriptionStatus.active ||
-      this == SubscriptionStatus.trialing;
+  bool get isCurrent =>
+      this == SubscriptionStatus.active || this == SubscriptionStatus.trialing;
 }
 
 /// The signed-in user's billing state.
@@ -46,13 +46,13 @@ class UserSubscription {
 
   /// Free tier: no row in the database, nothing to cancel.
   const UserSubscription.free()
-      : planId = 'explorer',
-        status = SubscriptionStatus.active,
-        cycle = BillingCycle.monthly,
-        priceCents = 0,
-        currentPeriodEnd = null,
-        cancelAtPeriodEnd = false,
-        managesInStripe = false;
+    : planId = 'explorer',
+      status = SubscriptionStatus.active,
+      cycle = BillingCycle.monthly,
+      priceCents = 0,
+      currentPeriodEnd = null,
+      cancelAtPeriodEnd = false,
+      managesInStripe = false;
 
   /// Maps a `subscriptions` row (or the Edge Function payload) to the entity.
   factory UserSubscription.fromRow(Map<String, dynamic> row) {
@@ -67,8 +67,8 @@ class UserSubscription {
         (row['current_period_end'] as String?) ?? '',
       )?.toLocal(),
       cancelAtPeriodEnd: row['cancel_at_period_end'] == true,
-      managesInStripe: (row['stripe_subscription_id'] as String?)?.isNotEmpty ??
-          false,
+      managesInStripe:
+          (row['stripe_subscription_id'] as String?)?.isNotEmpty ?? false,
     );
   }
 
@@ -89,10 +89,10 @@ class UserSubscription {
 
   /// Plan id used by the presentation layer (`free`, `pro`, `studio`).
   String get appPlanId => switch (planId) {
-        'explorer' => 'free',
-        'architect' => 'pro',
-        _ => planId,
-      };
+    'explorer' => 'free',
+    'architect' => 'pro',
+    _ => planId,
+  };
 
   UserSubscription copyWith({
     String? planId,
@@ -102,14 +102,13 @@ class UserSubscription {
     DateTime? currentPeriodEnd,
     bool? cancelAtPeriodEnd,
     bool? managesInStripe,
-  }) =>
-      UserSubscription(
-        planId: planId ?? this.planId,
-        status: status ?? this.status,
-        cycle: cycle ?? this.cycle,
-        priceCents: priceCents ?? this.priceCents,
-        currentPeriodEnd: currentPeriodEnd ?? this.currentPeriodEnd,
-        cancelAtPeriodEnd: cancelAtPeriodEnd ?? this.cancelAtPeriodEnd,
-        managesInStripe: managesInStripe ?? this.managesInStripe,
-      );
+  }) => UserSubscription(
+    planId: planId ?? this.planId,
+    status: status ?? this.status,
+    cycle: cycle ?? this.cycle,
+    priceCents: priceCents ?? this.priceCents,
+    currentPeriodEnd: currentPeriodEnd ?? this.currentPeriodEnd,
+    cancelAtPeriodEnd: cancelAtPeriodEnd ?? this.cancelAtPeriodEnd,
+    managesInStripe: managesInStripe ?? this.managesInStripe,
+  );
 }

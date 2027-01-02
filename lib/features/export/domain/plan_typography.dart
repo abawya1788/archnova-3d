@@ -85,7 +85,8 @@ class PlanTypography {
 
     final StringBuffer out = StringBuffer();
     for (final int rune in trimmed.runes) {
-      final bool drawable = rune == 0x20 ||
+      final bool drawable =
+          rune == 0x20 ||
           (rune >= 0x21 && rune <= 0x7E) ||
           (rune >= 0xA1 && rune <= 0xFF) ||
           rune == 0x20AC;

@@ -20,12 +20,17 @@ void main() {
     test('describes relative time', () {
       final DateTime now = DateTime(2026, 1, 10, 12);
       expect(
-        Formatters.relativeTime(now.subtract(const Duration(minutes: 5)),
-            now: now),
+        Formatters.relativeTime(
+          now.subtract(const Duration(minutes: 5)),
+          now: now,
+        ),
         '5 min ago',
       );
       expect(
-        Formatters.relativeTime(now.subtract(const Duration(days: 1)), now: now),
+        Formatters.relativeTime(
+          now.subtract(const Duration(days: 1)),
+          now: now,
+        ),
         'yesterday',
       );
     });

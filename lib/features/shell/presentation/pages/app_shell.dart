@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../widgets/app_nav_destinations.dart';
 import '../widgets/app_sidebar.dart';
@@ -55,9 +56,7 @@ class AppShell extends ConsumerWidget {
       body: navigationShell,
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: theme.colorScheme.outline),
-          ),
+          border: Border(top: BorderSide(color: theme.colorScheme.outline)),
         ),
         child: NavigationBar(
           selectedIndex: navigationShell.currentIndex,
@@ -68,7 +67,7 @@ class AppShell extends ConsumerWidget {
               NavigationDestination(
                 icon: Icon(item.icon),
                 selectedIcon: Icon(item.selectedIcon),
-                label: item.label,
+                label: context.tr(item.label),
               ),
           ],
         ),

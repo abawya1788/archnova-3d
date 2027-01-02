@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/painters/blueprint_grid_painter.dart';
 import '../../../../shared/widgets/app_logo.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Marketing panel shown next to the auth form on wide screens.
 class AuthBrandPanel extends StatelessWidget {
@@ -11,7 +12,10 @@ class AuthBrandPanel extends StatelessWidget {
   static const List<({IconData icon, String label})> _features = [
     (icon: Icons.straighten, label: 'Measure boundaries & auto-calculate area'),
     (icon: Icons.grid_view, label: 'Lay out the house, garden and entrance'),
-    (icon: Icons.door_sliding_outlined, label: 'Design rooms with structural rules'),
+    (
+      icon: Icons.door_sliding_outlined,
+      label: 'Design rooms with structural rules',
+    ),
     (icon: Icons.view_in_ar_outlined, label: 'Walk through the result in 3D'),
   ];
 
@@ -47,7 +51,7 @@ class AuthBrandPanel extends StatelessWidget {
                   subtitleColor: Colors.white70,
                 ),
                 const SizedBox(height: 56),
-                Text(
+                AppText(
                   'Plan the land.\nDesign the rooms.\nSee it in 3D.',
                   style: textTheme.displaySmall?.copyWith(
                     color: Colors.white,
@@ -58,7 +62,7 @@ class AuthBrandPanel extends StatelessWidget {
                 const SizedBox(height: 18),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
-                  child: Text(
+                  child: AppText(
                     'One workspace from plot boundary to walkthrough — on web, '
                     'mobile and desktop.',
                     style: textTheme.bodyLarge?.copyWith(
@@ -74,15 +78,17 @@ class AuthBrandPanel extends StatelessWidget {
                 ],
                 const SizedBox(height: 20),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: Colors.white24),
                   ),
-                  child: Text(
-                    'Sprint 9 · DXF import, team sharing, large plots',
+                  child: AppText(
+                    'Sprint 10 · Arabic UI, admin demo, custom sides',
                     style: textTheme.labelMedium?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
@@ -119,11 +125,10 @@ class _FeatureRow extends StatelessWidget {
         ),
         const SizedBox(width: 14),
         Expanded(
-          child: Text(
+          child: AppText(
             label,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.92),
-                ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Colors.white.withValues(alpha: 0.92)),
           ),
         ),
       ],

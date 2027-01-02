@@ -19,7 +19,9 @@ class SystemUrlOpener implements UrlOpener {
     // avoids popup blockers; native builds hand off to the system browser.
     return launchUrl(
       url,
-      mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
+      mode: kIsWeb
+          ? LaunchMode.platformDefault
+          : LaunchMode.externalApplication,
       webOnlyWindowName: kIsWeb ? '_self' : null,
     );
   }

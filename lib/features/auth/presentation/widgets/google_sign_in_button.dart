@@ -1,6 +1,8 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../shared/widgets/app_text.dart';
+
 /// "Continue with Google" button backed by Supabase OAuth.
 ///
 /// The provider must be enabled in the Supabase dashboard (see README) before
@@ -43,13 +45,12 @@ class GoogleSignInButton extends StatelessWidget {
               ),
             const SizedBox(width: 12),
             Flexible(
-              child: Text(
+              child: AppText(
                 'Continue with Google',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontSize: 15,
-                    ),
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(fontSize: 15),
               ),
             ),
           ],

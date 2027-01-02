@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart' show PointerHoverEvent;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/geometry/plot_geometry.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../domain/building_rules.dart';
 import '../../domain/entities/room.dart';
 import '../../domain/entities/site_zone.dart';
@@ -69,7 +70,7 @@ class _FloorPlanCanvasState extends State<FloorPlanCanvas> {
                     _handleTap(view, details.localPosition),
                 onPanStart: widget.enabled
                     ? (DragStartDetails details) =>
-                        _handlePanStart(view, details.localPosition)
+                          _handlePanStart(view, details.localPosition)
                     : null,
                 onPanUpdate: (DragUpdateDetails details) =>
                     _handlePanUpdate(view, details.localPosition),
@@ -79,6 +80,7 @@ class _FloorPlanCanvasState extends State<FloorPlanCanvas> {
                   child: CustomPaint(
                     size: size,
                     painter: FloorPlanPainter(
+                      translate: context.tr,
                       corners: widget.controller.land.corners,
                       plan: widget.controller.plan,
                       view: view,

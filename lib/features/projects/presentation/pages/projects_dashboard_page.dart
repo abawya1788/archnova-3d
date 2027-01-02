@@ -23,6 +23,8 @@ import '../providers/project_providers.dart';
 import '../widgets/dashboard_stat_card.dart';
 import '../widgets/new_project_cta_card.dart';
 import '../widgets/project_card.dart';
+import '../../../../shared/widgets/app_text.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Main workspace: greeting, KPIs, creation entry point and the project list.
 class ProjectsDashboardPage extends ConsumerWidget {
@@ -30,8 +32,9 @@ class ProjectsDashboardPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<List<Project>> projectsAsync =
-        ref.watch(projectsControllerProvider);
+    final AsyncValue<List<Project>> projectsAsync = ref.watch(
+      projectsControllerProvider,
+    );
     final ProjectStats stats = ref.watch(projectStatsProvider);
     final AppUser? user = ref.watch(currentUserProvider);
     final bool isLoading = projectsAsync.isLoading;
@@ -55,15 +58,19 @@ class ProjectsDashboardPage extends ConsumerWidget {
                   _StatsSection(stats: stats, isLoading: isLoading),
                   const SizedBox(height: 20),
                   _CreationRow(isLoading: isLoading),
+                  if (user?.isAdmin ?? false) ...<Widget>[
+                    const SizedBox(height: 16),
+                    const _AdminQuickCard(),
+                  ],
                   const SizedBox(height: 34),
                   SectionHeader(
                     title: 'My Projects',
                     subtitle: isLoading
                         ? 'Loading your workspace…'
                         : '${projects.length} projects · '
-                            '${Formatters.area(stats.totalAreaSquareMeters)} of land mapped',
+                              '${Formatters.area(stats.totalAreaSquareMeters)} of land mapped',
                     trailing: IconButton(
-                      tooltip: 'Refresh',
+                      tooltip: context.tr('Refresh'),
                       onPressed: () => ref
                           .read(projectsControllerProvider.notifier)
                           .refresh(),
@@ -80,16 +87,14 @@ class ProjectsDashboardPage extends ConsumerWidget {
                   const SubscriptionBanner(),
                   const SizedBox(height: 28),
                   Center(
-                    child: Text(
+                    child: AppText(
                       AppConfig.useMockData
                           ? 'Sprint 2 · mock workspace data'
                           : 'Sprint 2 · synced with Supabase',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.4),
-                          ),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.4),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -120,7 +125,7 @@ class _DashboardHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              AppText(
                 '${Formatters.greeting(DateTime.now())}, '
                 '${user?.firstName ?? 'Architect'}',
                 style: isMobile
@@ -128,7 +133,7 @@ class _DashboardHeader extends StatelessWidget {
                     : theme.textTheme.headlineMedium,
               ),
               const SizedBox(height: 6),
-              Text(
+              AppText(
                 'Here is where your land plans stand today.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
@@ -170,9 +175,7 @@ class _StatsSection extends StatelessWidget {
         ),
         DashboardStatCard(
           label: 'Land mapped',
-          value: isLoading
-              ? '—'
-              : Formatters.area(stats.totalAreaSquareMeters),
+          value: isLoading ? '—' : Formatters.area(stats.totalAreaSquareMeters),
           icon: Icons.landscape_outlined,
           color: AppColors.accent,
           caption: 'across all projects',
@@ -265,28 +268,36 @@ class _SubscriptionQuickCard extends ConsumerWidget {
                   color: AppColors.amber.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: const Icon(Icons.workspace_premium_outlined,
-                    color: AppColors.amber, size: 22),
+                child: const Icon(
+                  Icons.workspace_premium_outlined,
+                  color: AppColors.amber,
+                  size: 22,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text('Subscription', style: theme.textTheme.titleMedium),
+                child: AppText(
+                  'Subscription',
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
               Icon(Icons.chevron_right, color: muted),
             ],
           ),
           const SizedBox(height: 14),
-          Text(
+          AppText(
             isLoading
                 ? 'Checking your plan…'
                 : '${plan.name} plan · ${plan.maxProjects} project slots',
             style: theme.textTheme.bodyMedium?.copyWith(color: muted),
           ),
           const SizedBox(height: 14),
-          Text(
+          AppText(
             'Unlock 3D walkthroughs, AI layout help and map drawing.',
-            style: theme.textTheme.bodySmall?.copyWith(color: muted,
-                height: 1.45),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: muted,
+              height: 1.45,
+            ),
           ),
         ],
       ),
@@ -319,7 +330,7 @@ class _ProjectList extends ConsumerWidget {
           action: FilledButton.tonal(
             onPressed: () =>
                 ref.read(projectsControllerProvider.notifier).refresh(),
-            child: const Text('Retry'),
+            child: const AppText('Retry'),
           ),
         ),
       );
@@ -333,12 +344,13 @@ class _ProjectList extends ConsumerWidget {
       return AppCard(
         child: EmptyState(
           title: 'No projects yet',
-          message: 'Start by defining a plot of land — dimensions are enough '
+          message:
+              'Start by defining a plot of land — dimensions are enough '
               'to get going.',
           action: FilledButton.icon(
             onPressed: () => context.push(RoutePaths.newProject),
             icon: const Icon(Icons.add),
-            label: const Text('Create your first project'),
+            label: const AppText('Create your first project'),
           ),
         ),
       );
@@ -364,43 +376,100 @@ class _ProjectSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color placeholder =
-        Theme.of(context).colorScheme.surfaceContainerHigh;
+    final Color placeholder = Theme.of(context)
+        .colorScheme
+        .surfaceContainerHigh;
 
     Widget block() => AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              Container(
-                height: 104,
-                decoration: BoxDecoration(
-                  color: placeholder,
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(20)),
-                ),
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          Container(
+            height: 104,
+            decoration: BoxDecoration(
+              color: placeholder,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
               ),
-              Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(height: 14, width: 170, color: placeholder),
-                    const SizedBox(height: 10),
-                    Container(height: 10, width: 110, color: placeholder),
-                    const SizedBox(height: 18),
-                    Container(height: 10, width: 220, color: placeholder),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
-        );
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(height: 14, width: 170, color: placeholder),
+                const SizedBox(height: 10),
+                Container(height: 10, width: 110, color: placeholder),
+                const SizedBox(height: 18),
+                Container(height: 10, width: 220, color: placeholder),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
 
     return ResponsiveGrid(
       mobileColumns: 1,
       tabletColumns: 2,
       desktopColumns: 3,
       children: [block(), block(), block()],
+    );
+  }
+}
+
+/// Entry point to the admin dashboard for accounts with the admin role.
+///
+/// The sidebar shows the same destination; this card makes it obvious on a
+/// phone, where the bottom bar is the only navigation.
+class _AdminQuickCard extends StatelessWidget {
+  const _AdminQuickCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.62);
+
+    return AppCard(
+      onTap: () => context.go(RoutePaths.admin),
+      padding: const EdgeInsets.all(20),
+      hasShadow: true,
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: AppColors.violet.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(
+              Icons.admin_panel_settings_outlined,
+              color: AppColors.violet,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppText('Admin dashboard', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 4),
+                AppText(
+                  'Admins also see the platform dashboard in the sidebar.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: muted,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right, color: muted),
+        ],
+      ),
     );
   }
 }

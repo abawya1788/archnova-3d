@@ -5,16 +5,16 @@ Cross-platform land-planning and architectural design app built with Flutter.
 ArchNova 3D walks a user from **land boundary → layout → room design → 3D preview**,
 on web, Android, iOS and desktop from a single codebase.
 
-> **Status: Sprint 9 — DXF import, team sharing and large plots.**
-> Plans now travel both ways: an AutoCAD R12 drawing exported in Sprint 8 can be
-> read back into the room designer, checked against the building rules and
-> applied to the land. Projects are shared with owners, editors and viewers —
-> viewers get the full designer read-only — and the canvas, the rule engine and
-> the 3D view stay smooth on plots measured in kilometres.
+> **Status: Sprint 10 — a fully Arabic interface.**
+> Every screen now speaks Arabic: the dashboard, project pages, designer, 3D
+> view, AI assistant, subscription and admin. One tap on the language chip in
+> the header flips the whole app — layout direction, painted canvas labels and
+> computed strings included — and the demo admin account reaches the admin
+> dashboard without a Supabase project.
 
-![AI layout assistant proposal](docs/screenshots/27-ai-assistant-proposal.png)
+![Arabic dashboard on a phone](docs/screenshots/60-dashboard-ar-mobile.png)
 
-## Sprint 1 to 9 scope
+## Sprint 1 to 10 scope
 
 | Area | What is implemented |
 | --- | --- |
@@ -39,6 +39,8 @@ on web, Android, iOS and desktop from a single codebase.
 | **DXF import** (Sprint 9) | Reads an AutoCAD R12 drawing back into the draft: `LINE`/`POLYLINE`/`LWPOLYLINE`/`ARC`/`TEXT`, mm or m units, rooms from closed polylines, doors and windows from arcs on walls, far-from-origin drawings re-anchored to the land corner, then the usual rule check before it is applied |
 | **Team workspaces** (Sprint 9) | Owner / editor / viewer per project, invite by email with duplicate and workspace-limit checks, role changes and removals; viewers keep the whole designer and exports but every mutating control is disabled |
 | **Large plots** (Sprint 9) | Adaptive grid on a 1-2-5 ladder with a hard line budget drawn in two batched paths, sweep-based overlap detection, repaint-only-when-visible-changes, cached 3D extrusion |
+| **Arabic interface** (Sprint 10) | ~700-entry Arabic dictionary, `{n}` template matching resolved most-specific-first, nested translation of interpolated values, RTL direction and painted-canvas labels |
+| **Admin demo** (Sprint 10) | One-tap *Admin demo* sign-in: any `admin…` address gets the role, the sidebar grows an **Admin** entry and the dashboard renders the sample metrics |
 
 | Land editor (dimensions) | Land editor (drawn polygon) |
 | --- | --- |
@@ -833,6 +835,54 @@ Both migrations were additionally verified against a real PostgreSQL instance:
   as a no-op. `test/plan_contract_test.dart` covers the same RPCs from Dart when
   `ARCHNOVA_PG_TEST` points at a migrated database.
 
+## Arabic interface (Sprint 10)
+
+| Subscription in Arabic | Admin dashboard in Arabic |
+| --- | --- |
+| ![Arabic subscription](docs/screenshots/53-subscription-ar.png) | ![Arabic admin](docs/screenshots/58-admin-ar.png) |
+
+*The language chip in the header swaps the dictionary, the text direction and
+the numerals' context in one rebuild — the sidebar, the stat tiles, the chart
+legends and the payment note all follow.*
+
+| Room designer | AI assistant |
+| --- | --- |
+| ![Arabic designer](docs/screenshots/63-designer-2d-ar.png) | ![Arabic assistant](docs/screenshots/65-assistant-ar.png) |
+
+How it fits together:
+
+- **One dictionary, no code generation.** `lib/core/localization/arabic_strings.dart`
+  is a `const Map<String, String>` of English → Arabic pairs; missing keys fall
+  back to the English source, so a new widget never crashes the app.
+- **Templates for composed strings.** Keys may carry `{0}`, `{1}` placeholders
+  (`'{0} m walls · {1} rooms'`). `AppLocalizations.translate` turns each key into
+  a regex and tries the **most specific** template first, so the generic
+  `'{0} · {1}'` separator entry never swallows a dedicated line.
+- **Values are translated too.** A filled value is re-translated one level deep
+  (`'0 m²'`, `'mock repository'`), which keeps area and source labels in Arabic
+  without threading the localizer through formatting helpers.
+- **Painted text follows the language.** `FloorPlanPainter` takes a `translate`
+  callback (defaulting to identity) so room names, the plot area label and the
+  dimension chips drawn on the canvas are Arabic as well.
+- **Direction.** `MaterialApp` is given `language.locale`, and the localization
+  delegates turn Arabic into `TextDirection.rtl` for the whole tree, so rows,
+  icons and scrollbars mirror without per-widget work.
+- **Numbers and currency.** Money keeps `$` and thousands separators; the
+  Arabic strings around them carry the percent sign as `٪` where the sentence
+  needs it.
+
+`AppText` — the app's replacement for `Text` — performs the lookup, so the
+common case is free: write the English sentence and add one dictionary line.
+
+### Demo admin access
+
+The login screen lists two ready-made accounts. *Admin demo*
+(`admin@archnova.dev`) signs in with the admin role, and the mock repository
+grants that role to **any** address starting with `admin` (for example
+`admin.noor@studio.ae`), so the admin dashboard is reachable without a Supabase
+project. Regular accounts never see the entry; `AppNavDestinations.forRole`
+filters it, and `test/admin_demo_test.dart` pins both directions.
+
 ## Roadmap
 
 1. ~~**Sprint 4 — 3D + layout:** extrude the saved plan into a 3D view, site
@@ -847,7 +897,9 @@ Both migrations were additionally verified against a real PostgreSQL instance:
 6. ~~**Sprint 9 — collaboration and polish:** team workspaces with owner /
    editor / viewer roles, DXF round-trip import, performance pass on large
    plots.~~ ✅
-7. **Sprint 10 — subscriptions and persistence:** real `project_members` table
+7. ~~**Sprint 10 — Arabic interface and demo access:** full Arabic
+   localization of every screen, RTL layout, admin demo sign-in.~~ ✅
+8. **Sprint 11 — subscriptions and persistence:** real `project_members` table
    with RLS and invitation emails, password reset, per-seat limits on the paid
    tiers, and offline sync of unsaved drafts.
 

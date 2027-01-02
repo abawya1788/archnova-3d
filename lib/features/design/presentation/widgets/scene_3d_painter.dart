@@ -50,13 +50,12 @@ class Scene3DPainter extends CustomPainter {
     if (groundCorners.isEmpty) return;
 
     final (double cx, double cy) = _center();
-    final (double minX, double minY, double maxX, double maxY) = _groundBounds();
+    final (double minX, double minY, double maxX, double maxY) =
+        _groundBounds();
     // Frame the land, not just the building: the ground is always on screen and
     // the camera distance follows its half-diagonal so corners stay visible.
-    final double extent = math.sqrt(
-          math.pow(maxX - minX, 2) + math.pow(maxY - minY, 2),
-        ) /
-        2;
+    final double extent =
+        math.sqrt(math.pow(maxX - minX, 2) + math.pow(maxY - minY, 2)) / 2;
     final double dist = (extent <= 0 ? scene.radius : extent) * 2.6 / zoom;
     final double focal = size.shortestSide * 2.1;
     final Offset origin = Offset(size.width / 2, size.height * 0.56);
@@ -117,9 +116,9 @@ class Scene3DPainter extends CustomPainter {
     // Floors and site patches always lie under the walls, so they are grouped
     // first; inside a group the far faces are painted before the near ones.
     int rank(SceneFace face) => switch (face.kind) {
-          FaceKind.ground || FaceKind.site || FaceKind.floor => 0,
-          FaceKind.wall || FaceKind.glass => 1,
-        };
+      FaceKind.ground || FaceKind.site || FaceKind.floor => 0,
+      FaceKind.wall || FaceKind.glass => 1,
+    };
     faces.sort((_ProjectedFace a, _ProjectedFace b) {
       final int byRank = rank(a.face).compareTo(rank(b.face));
       if (byRank != 0) return byRank;
@@ -128,11 +127,7 @@ class Scene3DPainter extends CustomPainter {
 
     for (final _ProjectedFace item in faces) {
       final double shade = _shade(item.face.normal);
-      final Color color = Color.lerp(
-        Colors.black,
-        item.face.color,
-        shade,
-      )!;
+      final Color color = Color.lerp(Colors.black, item.face.color, shade)!;
 
       canvas.drawPath(
         item.path,
@@ -178,9 +173,8 @@ class Scene3DPainter extends CustomPainter {
   }
 
   double _shade(Point3 normal) {
-    final double lambert = normal.x * _light.x +
-        normal.y * _light.y +
-        normal.z * _light.z;
+    final double lambert =
+        normal.x * _light.x + normal.y * _light.y + normal.z * _light.z;
     return (0.55 + 0.45 * lambert.abs()).clamp(0.35, 1.0);
   }
 

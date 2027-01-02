@@ -65,23 +65,20 @@ class FloorPlan {
       FloorPlan(rooms: rooms, zones: <SiteZone>[...zones, zone]);
 
   FloorPlan withoutZone(String zoneId) => FloorPlan(
-        rooms: rooms,
-        zones: zones
-            .where((SiteZone zone) => zone.id != zoneId)
-            .toList(growable: false),
-      );
+    rooms: rooms,
+    zones: zones
+        .where((SiteZone zone) => zone.id != zoneId)
+        .toList(growable: false),
+  );
 
   FloorPlan replaceZone(SiteZone zone) => FloorPlan(
-        rooms: rooms,
-        zones: zones
-            .map((SiteZone current) => current.id == zone.id ? zone : current)
-            .toList(growable: false),
-      );
+    rooms: rooms,
+    zones: zones
+        .map((SiteZone current) => current.id == zone.id ? zone : current)
+        .toList(growable: false),
+  );
 
-  FloorPlan copyWith({
-    List<Room>? rooms,
-    List<SiteZone>? zones,
-  }) =>
+  FloorPlan copyWith({List<Room>? rooms, List<SiteZone>? zones}) =>
       FloorPlan(rooms: rooms ?? this.rooms, zones: zones ?? this.zones);
 
   double get builtArea =>
@@ -123,22 +120,23 @@ class FloorPlan {
       FloorPlan(rooms: <Room>[...rooms, room], zones: zones);
 
   FloorPlan withoutRoom(String roomId) => FloorPlan(
-        rooms:
-            rooms.where((Room room) => room.id != roomId).toList(growable: false),
-        zones: zones,
-      );
+    rooms: rooms
+        .where((Room room) => room.id != roomId)
+        .toList(growable: false),
+    zones: zones,
+  );
 
   FloorPlan replaceRoom(Room room) => FloorPlan(
-        rooms: rooms
-            .map((Room current) => current.id == room.id ? room : current)
-            .toList(growable: false),
-        zones: zones,
-      );
+    rooms: rooms
+        .map((Room current) => current.id == room.id ? room : current)
+        .toList(growable: false),
+    zones: zones,
+  );
 
   List<Map<String, dynamic>> toJson() => <Map<String, dynamic>>[
-        for (final Room room in rooms) room.toJson(),
-        for (final SiteZone zone in zones) zone.toJson(),
-      ];
+    for (final Room room in rooms) room.toJson(),
+    for (final SiteZone zone in zones) zone.toJson(),
+  ];
 
   @override
   bool operator ==(Object other) =>

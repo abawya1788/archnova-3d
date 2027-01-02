@@ -40,10 +40,10 @@ RoomOpening opening(
   );
 }
 
-int wallFaces(FloorPlan plan) => BuildingScene.fromPlan(plan)
-    .faces
-    .where((SceneFace face) => face.kind == FaceKind.wall)
-    .length;
+int wallFaces(FloorPlan plan) =>
+    BuildingScene.fromPlan(plan).faces
+        .where((SceneFace face) => face.kind == FaceKind.wall)
+        .length;
 
 void main() {
   group('wall extrusion', () {
@@ -55,7 +55,9 @@ void main() {
     test('a door splits its wall in two and adds a lintel', () {
       final FloorPlan plan = FloorPlan(
         rooms: <Room>[
-          room(openings: <RoomOpening>[opening(OpeningKind.door, WallSide.south)]),
+          room(
+            openings: <RoomOpening>[opening(OpeningKind.door, WallSide.south)],
+          ),
         ],
       );
       // Three boxes on the south wall, one box on each of the other three.
@@ -75,11 +77,15 @@ void main() {
       final BuildingScene scene = BuildingScene.fromPlan(plan);
       // Left and right of the window, plus the sill below and the lintel above.
       expect(
-        scene.faces.where((SceneFace face) => face.kind == FaceKind.wall).length,
+        scene.faces
+            .where((SceneFace face) => face.kind == FaceKind.wall)
+            .length,
         35,
       );
       expect(
-        scene.faces.where((SceneFace face) => face.kind == FaceKind.glass).length,
+        scene.faces
+            .where((SceneFace face) => face.kind == FaceKind.glass)
+            .length,
         1,
       );
     });
@@ -112,8 +118,9 @@ void main() {
     });
 
     test('the scene frames the footprint', () {
-      final BuildingScene scene =
-          BuildingScene.fromPlan(FloorPlan(rooms: <Room>[room()]));
+      final BuildingScene scene = BuildingScene.fromPlan(
+        FloorPlan(rooms: <Room>[room()]),
+      );
       expect(scene.radius, greaterThan(2));
     });
 
@@ -126,18 +133,19 @@ void main() {
 
   group('projection helpers', () {
     test('normals point out of the wall plane', () {
-      final BuildingScene scene =
-          BuildingScene.fromPlan(FloorPlan(rooms: <Room>[room()]));
+      final BuildingScene scene = BuildingScene.fromPlan(
+        FloorPlan(rooms: <Room>[room()]),
+      );
       final SceneFace top = scene.faces.firstWhere(
-        (SceneFace face) =>
-            face.kind == FaceKind.wall && face.normal.z > 0.9,
+        (SceneFace face) => face.kind == FaceKind.wall && face.normal.z > 0.9,
       );
       expect(top.normal.z, closeTo(1, 0.001));
     });
 
     test('centroids sit inside the room footprint', () {
-      final BuildingScene scene =
-          BuildingScene.fromPlan(FloorPlan(rooms: <Room>[room()]));
+      final BuildingScene scene = BuildingScene.fromPlan(
+        FloorPlan(rooms: <Room>[room()]),
+      );
       for (final SceneFace face in scene.faces) {
         final Point3 c = face.centroid;
         expect(c.x, inInclusiveRange(-0.2, 5.2));

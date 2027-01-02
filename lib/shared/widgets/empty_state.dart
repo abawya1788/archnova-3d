@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/widgets/app_text.dart';
+
 /// Friendly placeholder for empty collections.
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -34,19 +36,16 @@ class EmptyState extends StatelessWidget {
             child: Icon(icon, color: theme.colorScheme.primary, size: 30),
           ),
           const SizedBox(height: 18),
-          Text(title, style: theme.textTheme.titleMedium),
+          AppText(title, style: theme.textTheme.titleMedium),
           const SizedBox(height: 6),
-          Text(
+          AppText(
             message,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
             ),
           ),
-          if (action != null) ...[
-            const SizedBox(height: 20),
-            action!,
-          ],
+          if (action != null) ...[const SizedBox(height: 20), action!],
         ],
       ),
     );

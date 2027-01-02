@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_card.dart';
@@ -25,6 +26,7 @@ import '../providers/assistant_providers.dart';
 import '../widgets/assistant_settings_sheet.dart';
 import '../widgets/cost_breakdown_card.dart';
 import '../widgets/proposal_preview.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Sprint 6: describe the home in words, get a complete layout on the saved
 /// boundary, review the budget, then accept it into the room designer.
@@ -38,8 +40,9 @@ class AiAssistantPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<Project?> projectAsync =
-        ref.watch(projectByIdProvider(projectId));
+    final AsyncValue<Project?> projectAsync = ref.watch(
+      projectByIdProvider(projectId),
+    );
     final bool isDemo = ref.watch(assistantIsDemoProvider);
 
     return Scaffold(
@@ -49,7 +52,7 @@ class AiAssistantPage extends ConsumerWidget {
               ? context.pop()
               : context.go(RoutePaths.projectDetail(projectId)),
         ),
-        title: const Text('AI layout assistant'),
+        title: const AppText('AI layout assistant'),
         actions: const <Widget>[SessionActions(), SizedBox(width: 20)],
       ),
       body: SafeArea(
@@ -66,7 +69,8 @@ class AiAssistantPage extends ConsumerWidget {
               return const _Centered(
                 icon: Icons.search_off_outlined,
                 title: 'Project not found',
-                message: 'It may have been deleted, or it belongs to another '
+                message:
+                    'It may have been deleted, or it belongs to another '
                     'account.',
               );
             }
@@ -74,12 +78,13 @@ class AiAssistantPage extends ConsumerWidget {
               return _Centered(
                 icon: Icons.lock_outline,
                 title: 'Land boundary required',
-                message: 'The assistant designs inside a saved boundary. '
+                message:
+                    'The assistant designs inside a saved boundary. '
                     'Recreate the project with its dimensions or polygon first.',
                 action: FilledButton.tonal(
                   onPressed: () =>
                       context.go(RoutePaths.projectDetail(project.id)),
-                  child: const Text('Back to project'),
+                  child: const AppText('Back to project'),
                 ),
               );
             }
@@ -117,9 +122,8 @@ class AiAssistantPage extends ConsumerWidget {
       BuildingRules.validate(plan: plan, land: project.land),
     );
     if (errors.isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errors.first.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: AppText(errors.first.message)));
       return;
     }
 
@@ -133,7 +137,7 @@ class AiAssistantPage extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             'Applied ${updated.rooms} rooms · '
             '${Formatters.area(updated.floorPlan.builtArea)} built',
           ),
@@ -143,7 +147,7 @@ class AiAssistantPage extends ConsumerWidget {
     } on ProjectFailure catch (failure) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(failure.message)));
+          .showSnackBar(SnackBar(content: AppText(failure.message)));
     }
   }
 }
@@ -180,8 +184,10 @@ class _AssistantWorkspaceState extends State<AssistantWorkspace> {
   ];
 
   final TextEditingController _prompt = TextEditingController();
-  late DesignBrief _brief =
-      DesignBrief.parse('', landAreaSqm: widget.project.land.areaSqm);
+  late DesignBrief _brief = DesignBrief.parse(
+    '',
+    landAreaSqm: widget.project.land.areaSqm,
+  );
 
   MaterialTier _tier = MaterialTier.standard;
   LayoutProposal? _proposal;
@@ -294,7 +300,10 @@ class _AssistantWorkspaceState extends State<AssistantWorkspace> {
             ),
             if (_error != null) ...<Widget>[
               const SizedBox(height: 16),
-              _ErrorCard(message: _error!, onOpenSettings: widget.onOpenSettings),
+              _ErrorCard(
+                message: _error!,
+                onOpenSettings: widget.onOpenSettings,
+              ),
             ],
             if (_proposal != null) ...<Widget>[
               const SizedBox(height: 20),
@@ -338,7 +347,7 @@ class _AssistantWorkspaceState extends State<AssistantWorkspace> {
               ),
             ],
             const SizedBox(height: 24),
-            Text(
+            AppText(
               'Layouts are a starting point, not a permit drawing. Every '
               'proposal is checked by the same building rules as the editor '
               'before it can be applied.',
@@ -391,10 +400,11 @@ class _EngineBar extends StatelessWidget {
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: <Widget>[
-                    Text(
+                    AppText(
                       'Layout assistant',
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     _Pill(
                       label: isDemo ? 'Demo mode' : 'Cloud engine',
@@ -403,11 +413,11 @@ class _EngineBar extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   isDemo
                       ? 'Running the bundled engine — no key, no network.'
                       : '$label reviews your brief on the server. The key never '
-                          'reaches this device.',
+                            'reaches this device.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurface.withValues(alpha: 0.62),
                   ),
@@ -419,7 +429,7 @@ class _EngineBar extends StatelessWidget {
           TextButton.icon(
             onPressed: onOpenSettings,
             icon: const Icon(Icons.tune, size: 18),
-            label: Text(isDemo ? 'How it works' : 'Settings'),
+            label: AppText(isDemo ? 'How it works' : 'Settings'),
           ),
         ],
       ),
@@ -458,13 +468,14 @@ class _PromptCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
+          AppText(
             'Describe the home you want',
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             'Write it in Arabic or English. The assistant places every room '
             'inside your ${Formatters.area(landAreaSqm)} boundary.',
             style: theme.textTheme.bodySmall?.copyWith(
@@ -489,7 +500,7 @@ class _PromptCard extends StatelessWidget {
             children: <Widget>[
               for (final String example in examples)
                 ActionChip(
-                  label: Text(
+                  label: AppText(
                     example,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -509,20 +520,23 @@ class _PromptCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
+                AppText(
                   brief.isInferred
                       ? 'No room counts detected — using a programme sized for '
-                          'this plot'
+                            'this plot'
                       : 'Detected programme',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: scheme.onSurface.withValues(alpha: 0.6),
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  brief.summary.isEmpty ? '—' : brief.summary,
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                AppText(
+                  brief.summary.isEmpty
+                      ? '—'
+                      : brief.summary.split(' · ').map(context.tr).join(' · '),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -532,8 +546,8 @@ class _PromptCard extends StatelessWidget {
             label: busy
                 ? 'Designing…'
                 : brief.isInferred
-                    ? 'Suggest a layout for this plot'
-                    : 'Suggest layout',
+                ? 'Suggest a layout for this plot'
+                : 'Suggest layout',
             icon: Icons.auto_fix_high,
             isLoading: busy,
             onPressed: busy ? null : onGenerate,
@@ -578,14 +592,16 @@ class _ProposalCard extends StatelessWidget {
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              Text(
+              AppText(
                 'Proposal',
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               _Pill(label: proposal.source, color: scheme.primary),
               _Pill(
-                label: '${proposal.roomCount} rooms · '
+                label:
+                    '${proposal.roomCount} rooms · '
                     '${Formatters.area(proposal.builtAreaSqm)}',
                 color: scheme.secondary,
               ),
@@ -608,10 +624,11 @@ class _ProposalCard extends StatelessWidget {
           ),
           if (proposal.notes.isNotEmpty) ...<Widget>[
             const SizedBox(height: 16),
-            Text(
+            AppText(
               'How it was generated',
-              style: theme.textTheme.labelMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 6),
             for (final String note in proposal.notes)
@@ -622,11 +639,14 @@ class _ProposalCard extends StatelessWidget {
                   children: <Widget>[
                     Padding(
                       padding: const EdgeInsets.only(top: 6, right: 8),
-                      child: Icon(Icons.circle,
-                          size: 5, color: scheme.onSurface.withValues(alpha: 0.4)),
+                      child: Icon(
+                        Icons.circle,
+                        size: 5,
+                        color: scheme.onSurface.withValues(alpha: 0.4),
+                      ),
                     ),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         note,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurface.withValues(alpha: 0.7),
@@ -652,14 +672,14 @@ class _ProposalCard extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: busy || applying ? null : onRegenerate,
                   icon: const Icon(Icons.refresh, size: 18),
-                  label: const Text('Regenerate'),
+                  label: const AppText('Regenerate'),
                 ),
               ),
               Expanded(
                 child: TextButton.icon(
                   onPressed: applying ? null : onDiscard,
                   icon: const Icon(Icons.close, size: 18),
-                  label: const Text('Discard'),
+                  label: const AppText('Discard'),
                 ),
               ),
             ],
@@ -684,7 +704,7 @@ class _RoomChip extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Text(
+      child: AppText(
         '${room.name} · ${Formatters.area(room.area)}',
         style: theme.textTheme.labelSmall,
       ),
@@ -707,7 +727,7 @@ class _Pill extends StatelessWidget {
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(
+      child: AppText(
         label,
         style: theme.textTheme.labelSmall?.copyWith(
           color: color,
@@ -744,10 +764,10 @@ class _ErrorCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(message, style: theme.textTheme.bodyMedium),
+                AppText(message, style: theme.textTheme.bodyMedium),
                 TextButton(
                   onPressed: onOpenSettings,
-                  child: const Text('Open assistant settings'),
+                  child: const AppText('Open assistant settings'),
                 ),
               ],
             ),
@@ -782,9 +802,9 @@ class _Centered extends StatelessWidget {
           children: <Widget>[
             Icon(icon, size: 40, color: theme.colorScheme.primary),
             const SizedBox(height: 12),
-            Text(title, style: theme.textTheme.titleMedium),
+            AppText(title, style: theme.textTheme.titleMedium),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               message,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall,

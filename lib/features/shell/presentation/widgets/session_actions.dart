@@ -4,9 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/theme/theme_mode_provider.dart';
+import '../../../../shared/widgets/language_button.dart';
 import '../../../../shared/widgets/theme_mode_button.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../../shared/widgets/app_text.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Theme toggle + account menu, reused by every page header.
 class SessionActions extends ConsumerWidget {
@@ -19,6 +22,8 @@ class SessionActions extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        const LanguageButton(),
+        const SizedBox(width: 8),
         const ThemeModeButton(),
         const SizedBox(width: 10),
         _AccountMenu(user: user),
@@ -37,7 +42,7 @@ class _AccountMenu extends ConsumerWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
 
     return PopupMenuButton<String>(
-      tooltip: 'Account',
+      tooltip: context.tr('Account'),
       offset: const Offset(0, 52),
       color: scheme.surface,
       shape: RoundedRectangleBorder(
@@ -56,16 +61,15 @@ class _AccountMenu extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              AppText(
                 user?.fullName ?? 'Guest architect',
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               const SizedBox(height: 2),
-              Text(
+              AppText(
                 user?.email ?? 'not signed in',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurface.withValues(alpha: 0.6),
-                    ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurface.withValues(alpha: 0.6)),
               ),
             ],
           ),
@@ -77,7 +81,7 @@ class _AccountMenu extends ConsumerWidget {
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.admin_panel_settings_outlined),
-              title: Text('Admin dashboard'),
+              title: AppText('Admin dashboard'),
             ),
           ),
         PopupMenuItem<String>(
@@ -86,7 +90,7 @@ class _AccountMenu extends ConsumerWidget {
           child: const ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.brightness_6_outlined),
-            title: Text('Switch theme'),
+            title: AppText('Switch theme'),
           ),
         ),
         const PopupMenuItem<String>(
@@ -94,7 +98,7 @@ class _AccountMenu extends ConsumerWidget {
           child: ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.logout, color: Colors.redAccent),
-            title: Text('Sign out'),
+            title: AppText('Sign out'),
           ),
         ),
       ],
@@ -107,12 +111,10 @@ class _AccountMenu extends ConsumerWidget {
         child: CircleAvatar(
           radius: 17,
           backgroundColor: scheme.primary.withValues(alpha: 0.14),
-          child: Text(
+          child: AppText(
             user?.initials ?? 'A',
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: scheme.primary,
-                  fontWeight: FontWeight.w700,
-                ),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700),
           ),
         ),
       ),

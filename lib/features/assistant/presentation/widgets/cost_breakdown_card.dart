@@ -4,6 +4,7 @@ import '../../../../core/utils/currency.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../domain/cost_estimator.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Indicative budget for a proposal: material tier, line items and total band.
 class CostBreakdownCard extends StatelessWidget {
@@ -33,25 +34,28 @@ class CostBreakdownCard extends StatelessWidget {
               Icon(Icons.calculate_outlined, size: 18, color: scheme.primary),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: AppText(
                   'Estimated cost',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              Text(
+              AppText(
                 '${Currency.format(estimate.costPerSqm)}/m²',
-                style: theme.textTheme.labelMedium
-                    ?.copyWith(color: scheme.onSurface.withValues(alpha: 0.6)),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurface.withValues(alpha: 0.6),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             'Indicative only — real prices come from your contractor and local '
             'rates.',
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurface.withValues(alpha: 0.6)),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurface.withValues(alpha: 0.6),
+            ),
           ),
           const SizedBox(height: 14),
           SingleChildScrollView(
@@ -62,21 +66,22 @@ class CostBreakdownCard extends StatelessWidget {
                 for (final MaterialTier tier in MaterialTier.values)
                   ButtonSegment<MaterialTier>(
                     value: tier,
-                    label: Text(tier.label),
+                    label: AppText(tier.label),
                   ),
               ],
               selected: <MaterialTier>{estimate.tier},
               onSelectionChanged: busy
                   ? null
                   : (Set<MaterialTier> selection) =>
-                      onTierChanged(selection.first),
+                        onTierChanged(selection.first),
             ),
           ),
           const SizedBox(height: 12),
-          Text(
+          AppText(
             estimate.tier.description,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurface.withValues(alpha: 0.66)),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurface.withValues(alpha: 0.66),
+            ),
           ),
           const SizedBox(height: 14),
           for (final CostLine line in estimate.lines)
@@ -85,7 +90,7 @@ class CostBreakdownCard extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       line.label,
                       style: theme.textTheme.bodyMedium,
                       maxLines: 1,
@@ -93,7 +98,7 @@ class CostBreakdownCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text(
+                  AppText(
                     '${_quantity(line.quantity)} ${line.unit}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurface.withValues(alpha: 0.55),
@@ -102,11 +107,12 @@ class CostBreakdownCard extends StatelessWidget {
                   const SizedBox(width: 12),
                   SizedBox(
                     width: 92,
-                    child: Text(
+                    child: AppText(
                       Currency.format(line.total),
                       textAlign: TextAlign.right,
-                      style: theme.textTheme.bodyMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -118,8 +124,7 @@ class CostBreakdownCard extends StatelessWidget {
             value: Currency.format(estimate.subtotal),
           ),
           _TotalRow(
-            label:
-                'Contingency ${(estimate.contingencyRate * 100).round()}%',
+            label: 'Contingency ${(estimate.contingencyRate * 100).round()}%',
             value: Currency.format(estimate.contingency),
           ),
           const SizedBox(height: 8),
@@ -135,14 +140,14 @@ class CostBreakdownCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
+                      AppText(
                         'Total for ${Formatters.area(estimate.builtAreaSqm)}',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: scheme.onSurface.withValues(alpha: 0.7),
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
+                      AppText(
                         '${Currency.format(estimate.low)} – '
                         '${Currency.format(estimate.high)}',
                         style: theme.textTheme.titleMedium?.copyWith(
@@ -153,7 +158,7 @@ class CostBreakdownCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Text(
+                AppText(
                   '${estimate.doors} doors · ${estimate.windows} windows',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: scheme.onSurface.withValues(alpha: 0.55),
@@ -167,8 +172,9 @@ class CostBreakdownCard extends StatelessWidget {
     );
   }
 
-  static String _quantity(double value) =>
-      value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(1);
+  static String _quantity(double value) => value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toStringAsFixed(1);
 }
 
 class _TotalRow extends StatelessWidget {
@@ -185,17 +191,18 @@ class _TotalRow extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Expanded(
-            child: Text(
+            child: AppText(
               label,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
               ),
             ),
           ),
-          Text(
+          AppText(
             value,
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(fontWeight: FontWeight.w600),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

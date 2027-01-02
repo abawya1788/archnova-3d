@@ -10,6 +10,7 @@ import '../../domain/team_rules.dart';
 import '../providers/team_providers.dart';
 import 'role_badge.dart';
 import 'team_sheet.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 /// Project detail section summarising who can see the land and what they can
 /// do, with the entry point to [TeamSheet].
@@ -51,7 +52,7 @@ class TeamCard extends ConsumerWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Text('Team & sharing', style: theme.textTheme.titleMedium),
+              AppText('Team & sharing', style: theme.textTheme.titleMedium),
               const SizedBox(width: 10),
               RoleBadge(role: myRole),
               const Spacer(),
@@ -64,14 +65,14 @@ class TeamCard extends ConsumerWidget {
                       : Icons.groups_outlined,
                   size: 18,
                 ),
-                label: Text(
+                label: AppText(
                   myRole.canManageTeam ? 'Share project' : 'View the team',
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             myRole.canManageTeam
                 ? 'Invite editors and viewers by email. Roles apply to this '
                       'project only.'
@@ -84,7 +85,7 @@ class TeamCard extends ConsumerWidget {
           const SizedBox(height: 14),
           membersAsync.when(
             loading: () => const LinearProgressIndicator(minHeight: 2),
-            error: (Object error, StackTrace _) => Text(
+            error: (Object error, StackTrace _) => AppText(
               'Could not load the team ($error)',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: AppColors.danger,
@@ -92,7 +93,7 @@ class TeamCard extends ConsumerWidget {
             ),
             data: (List<TeamMember> list) {
               if (list.isEmpty) {
-                return Text(
+                return AppText(
                   'No collaborators yet. The project is yours alone.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
@@ -141,13 +142,13 @@ class _MemberChip extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(
+              AppText(
                 member.displayName,
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              Text(
+              AppText(
                 member.isPending ? 'Invite pending' : member.role.label,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: roleColor(member.role),
