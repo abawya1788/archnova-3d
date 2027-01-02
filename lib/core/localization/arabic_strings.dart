@@ -98,8 +98,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'Start by defining a plot of land — dimensions are enough to get going.':
       'ابدأ بتحديد قطعة أرض — تكفي الأبعاد للبدء.',
   'Create your first project': 'أنشئ مشروعك الأول',
-  'Sprint 2 · mock workspace data': 'بيانات تجريبية لمساحة العمل',
-  'Sprint 2 · synced with Supabase': 'متزامن مع Supabase',
+  'Sprint 11 · mock workspace data': 'المرحلة 11 · بيانات تجريبية لمساحة العمل',
+  'Sprint 11 · synced with Supabase': 'المرحلة 11 · متزامن مع Supabase',
   'New Project': 'مشروع جديد',
   'Define your plot by dimensions or draw it on the map, and let ArchNova calculate the buildable area.': 'حدّد قطعتك بالأبعاد أو ارسمها على الخريطة، ودع ArchNova يحسب مساحة البناء.',
   'Start planning': 'ابدأ التخطيط',

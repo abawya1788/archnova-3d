@@ -971,7 +971,10 @@ flutter build web --release --base-href /archnova-3d/ --dart-define-from-file=.e
 python3 -m http.server 12000 --directory build
 ```
 
-The 2026-01-02 walk against the deployed build:
+The same walk ran twice on 2026-01-02: against the local release build, and
+against the deployed site at
+<https://abawya1788.github.io/archnova-3d/> (bundle `0f50e6d`, checked byte for
+byte against `origin/gh-pages` before the browser run).
 
 | Step | Result |
 | --- | --- |
@@ -991,6 +994,15 @@ The 2026-01-02 walk against the deployed build:
 | Viewer access | Live admin metrics | Arabic dashboard |
 | --- | --- | --- |
 | ![Viewer](docs/screenshots/89-real-viewer-readonly.png) | ![Admin](docs/screenshots/90-real-admin-dashboard.png) | ![Arabic](docs/screenshots/91-real-dashboard-ar.png) |
+
+On the deployed site the owner sign-in lands on a dashboard holding *Villa
+Noor* with its real 500 m², the footer reports *Sprint 11 · synced with
+Supabase*, the Arabic switch survives a reload together with the session, and
+the admin account reads 6 users and 5 projects from `admin_overview()`.
+
+| Live dashboard | Arabic after reload | Live admin metrics |
+| --- | --- | --- |
+| ![Live dashboard](docs/screenshots/95-live-dashboard-owner.png) | ![Arabic reload](docs/screenshots/96-live-dashboard-ar-reload.png) | ![Live admin](docs/screenshots/97-live-admin.png) |
 
 Two defects surfaced on that walk and are fixed: the team select embedded
 `users` through two foreign keys at once (PostgREST answers `PGRST201` until the
